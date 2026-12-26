@@ -1,0 +1,24 @@
+[project]
+name = "phineas-reference"
+version = "0.0.0"
+description = "Developer-only: reference outputs from the official Hugging Face Qwen2"
+requires-python = "==3.13.*"
+dependencies = [
+    "numpy==2.5.5",
+    "safetensors==0.8.0",
+    "tokenizers==0.23.3",
+    "torch==2.16.0",
+    "transformers==5.27.1",
+]
+
+[tool.uv]
+package = false
+
+# CPU-only PyTorch, to avoid the multi-gigabyte CUDA build.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

@@ -1,8 +1,9 @@
 # Methods
 
-**Status: nothing here has been run.** This is the plan the first experiment
-will follow. "Open" means undecided. A "proposed default" is what we will use
-first, and the experiment has to confirm it.
+**Status: no experiment has been run.** Only the Hugging Face reference data
+exists. This is the plan the first experiment will follow. "Open" means
+undecided. A "proposed default" is what we will use first, and the experiment
+has to confirm it.
 
 ## Data
 
@@ -33,6 +34,23 @@ the model unchanged. The proposed handling is:
 - Also report mean `|a|`. A neuron that is strongly positive on some tokens and
   strongly negative on others can average to near zero and be missed by the
   ranking.
+
+**First token.** Means leave out position 0, and its value is stored separately.
+In the reference data (10 prompts, from
+`results/reference/qwen2.5-0.5b.json`):
+
+- In layers 2, 3 and 21, one neuron each (813, 2247 and 567) reaches between
+  1,043 and 1,753 at position 0, and at most two others pass 100. No later
+  position in those layers goes above 50.
+- In layers 2 to 18, 20 and 21, position 0 looks almost the same whatever the
+  prompt says (cosine similarity above 0.99 between prompts). For last tokens it
+  is below 0.2.
+- Including position 0 would move a prompt's mean activation vector by a median
+  of 14.7 times its own length in layer 2, 10.5 in layer 3 and 1.8 in layer 21.
+- In most other layers position 0 is smaller than later positions, not larger.
+
+A single-token prompt has no later positions, so its means are undefined and
+must be marked as such, never stored as 0 or NaN.
 
 ### Also open, with no default yet
 
@@ -86,7 +104,8 @@ the chosen neurons would change with a different find set.
 
 ## Correctness
 
-**Status: not done yet.**
+**Status: not done yet.** The reference data and limits exist. The Rust model
+does not.
 
 Before any scan is trusted, our model's outputs must match the official Hugging
 Face implementation within a stated tolerance, on the same token IDs, weights
@@ -96,8 +115,54 @@ and number format. The check will cover:
 - the activations `a` in every layer
 - the logits under the same ablation in both implementations
 
-**Tolerance: open.** It will be written here, with the reason for it, before the
-comparison is run. It must not be loosened to get a pass.
+### Tolerance (approved and frozen, 2026-12-26)
+
+Fixed before any comparison with Rust. It must not be loosened to get a pass.
+
+The Rust model is compared with Hugging Face's eager attention in f32. **Each
+limit is 4 times the f32 rounding error of Hugging Face itself**, measured as the
+larger of eager-f32 vs f64 and sdpa-f32 vs f64. It applies separately to:
+
+- the logits: largest difference 7.2e-4, mean difference 1.8e-5
+- each layer's activations over all positions, largest and mean
+- each layer's activations without position 0, largest and mean, because the
+  huge values at position 0 would otherwise hide errors elsewhere
+
+The per-layer limits are in `results/reference/qwen2.5-0.5b.json`. Every limit
+must hold, and token IDs must be identical.
+
+**Why f64 and not eager vs sdpa.** Those two share most of their code, so their
+rounding errors largely cancel. In layer 2 they differ by at most 3.1e-5, but
+each is 1.35e-3 away from f64. Limits of 4 times the eager-vs-sdpa difference
+would have rejected every correct run in the table below, in six of 24 layers.
+
+**Why 4.** Two correct f32 programs can each be one rounding error away from f64
+in opposite directions, which gives 2. The other 2 is a judgement: it allows for
+arithmetic done in a different order.
+
+**Does it work?** `tools/reference/check_limits.py` tests the limits on Hugging
+Face alone:
+
+| Case | Share of limit used | Result |
+| --- | --- | --- |
+| Correct, older CPU instructions or 1 thread | 0.41 at most | passes |
+| Wrong norm epsilon (1e-5) in one layer | 3.1 | fails |
+| RoPE base 1% too small | 179 | fails |
+| Wrong norm epsilon everywhere | 13,592 | fails |
+| RoPE base 10,000 instead of 1,000,000 | 61,326 | fails |
+
+The limits cannot catch a mistake whose effect is about the size of rounding
+error.
+
+**Top token.** If every logit is within `e` of the reference, two logits can swap
+order only when the reference gap between them is at most `2e`, not `e`. So:
+
+- A different top token where the reference gap is above `2e` is a failure.
+- At or below `2e` it is a tie. It is listed with its gap and counted
+  separately, never as agreement.
+
+With `e` = 7.2e-4, `2e` is 1.4e-3. The smallest gap in the reference data is
+2.3e-3, so on these prompts the top token must agree at all 659 positions.
 
 ## Reporting
 

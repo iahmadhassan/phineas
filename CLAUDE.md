@@ -8,8 +8,9 @@ Outside developers will rely on this project, so quality matters from day one.
 
 ## Rules
 
-1. **Git belongs to the user.** Never run `git commit`, `git push`, `git remote`
-   or `gh`. When work is ready, suggest a commit message and stop.
+1. **Commit or push only when the user asks in that message.** Use the user's git
+   identity as the only author. Never add Claude as co-author or any 'Generated
+   with' line.
 2. **Every ablation is compared with random ablations of the same size.**
 3. **Never tune on held-out test prompts.**
 4. **Report negative results plainly.**
