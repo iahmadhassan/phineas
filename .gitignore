@@ -1,0 +1,18 @@
+# Build output. Cargo.lock is committed on purpose.
+target/
+
+# Model weights: download them, never commit them.
+/models/
+*.safetensors
+*.gguf
+*.onnx
+*.pt
+*.pth
+pytorch_model*.bin
+
+# Large result files. Small JSON summaries elsewhere in results/ are committed.
+/results/raw/
+
+# Local settings and secrets
+.env
+.claude/settings.local.json

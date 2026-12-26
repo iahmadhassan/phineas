@@ -1,0 +1,20 @@
+[package]
+name = "phineas-cli"
+description = "Find what neurons inside an open-source LLM do, and test it by switching them off"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "phineas"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+phineas-core.workspace = true
+
+[lints]
+workspace = true

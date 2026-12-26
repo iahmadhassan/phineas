@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/iahmadhassan/phineas"
+# Nothing is ready for crates.io yet.
+publish = false
+
+[workspace.dependencies]
+phineas-core = { path = "crates/phineas-core", version = "0.1.0" }
+clap = { version = "4.6", features = ["derive"] }
+thiserror = "2.0"
+
+[workspace.lints.rust]
+missing_docs = "deny"
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+# Tests may unwrap; see clippy.toml.
+unwrap_used = "deny"
