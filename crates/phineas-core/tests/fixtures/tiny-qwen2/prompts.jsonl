@@ -1,0 +1,5 @@
+{"id": "english", "text": "Bridges fail for many dull reasons.", "label": "English"}
+{"id": "urdu", "text": "بارش کے بعد", "label": "Urdu"}
+{"id": "code", "text": "if n % 2 == 0:\n    return n", "label": "Code"}
+{"id": "mixed", "text": "Café\t3 × ☕  = 7.50\n\nit's", "label": "Mixed"}
+{"id": "single-token", "text": "H", "label": "Single token"}

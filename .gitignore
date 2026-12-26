@@ -9,6 +9,8 @@ target/
 *.pt
 *.pth
 pytorch_model*.bin
+# The tiny random model used by the tests is committed.
+!crates/phineas-core/tests/fixtures/**/*.safetensors
 
 # Large result files. Small JSON summaries elsewhere in results/ are committed.
 /results/raw/

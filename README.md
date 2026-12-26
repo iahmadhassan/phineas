@@ -6,8 +6,11 @@ do, and to test each claim by switching those neurons off.
 It is named after Phineas Gage, who survived an iron rod through his skull in
 1848 and became a famous early case linking brain injury to behaviour.
 
-> **Status: early experiment.** There are no results yet. The commands exist but
-> only report that they are not implemented.
+> **Status: early experiment.** There are no findings about neurons yet. phineas
+> can run the model and record its neurons. On test prompts of up to 270 tokens it
+> matches the official Hugging Face implementation within
+> [limits fixed in advance](docs/METHODS.md#correctness). Choosing neurons and
+> switching them off are not implemented.
 
 ## The idea
 
@@ -26,22 +29,38 @@ The first model is
 
 ## Try it
 
-You need Rust 1.95 or newer. From the repository root:
+You need Rust 1.95 or newer. Write some prompts, one JSON object per line:
+
+```json
+{"id": "capital-1", "text": "The capital of France is", "label": "geography"}
+```
+
+Then run, from the repository root:
 
 ```console
-$ cargo run --quiet -- scan
-error: `scan` is not implemented yet
+$ cargo run --release -- scan --prompts prompts.jsonl --out results/raw/first-scan
 ```
+
+The first run downloads the model, about 1 GB, into the standard Hugging Face
+cache. After that no network is needed. A scan uses about 3 GB of memory. It warns
+about prompts over 270 tokens, because results at that length are not verified yet.
+
+For each prompt and each neuron, `activations.safetensors` holds the value at the
+first token, the value at the last token, and the mean and mean absolute value
+over every token except the first. That is about 1.9 MB per prompt. `scan.json`
+records the model, commit hash, settings and prompts.
 
 ## Roadmap
 
 - [x] Project setup
-- [ ] Run the model and match the official Hugging Face implementation
-- [ ] Record neuron activations (`scan`)
+- [x] Run the model and match the official Hugging Face implementation
+- [x] Record neuron activations (`scan`)
 - [ ] Choose neurons from the recordings (`map`)
 - [ ] Test them against random controls (`ablate`)
 - [ ] Publish the first result, positive or negative
 - [ ] Browser view with a 3D map and a 2D heatmap
+- [ ] Later: check prompts over 270 tokens, comparing Rust with an f64 run on new
+      texts
 
 ## Documents
 

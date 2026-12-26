@@ -10,7 +10,15 @@ publish.workspace = true
 
 # This crate must never depend on the CLI or the UI.
 [dependencies]
+candle-core.workspace = true
+candle-nn.workspace = true
+hf-hub.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
+tokenizers.workspace = true
 
 [lints]
 workspace = true

@@ -1,0 +1,35 @@
+{
+  "seed": 20261226,
+  "prompts": [
+    {
+      "id": "english",
+      "tokens": 22
+    },
+    {
+      "id": "urdu",
+      "tokens": 14
+    },
+    {
+      "id": "code",
+      "tokens": 20
+    },
+    {
+      "id": "mixed",
+      "tokens": 26
+    },
+    {
+      "id": "single-token",
+      "tokens": 1
+    }
+  ],
+  "limits": {
+    "logits": {
+      "max": 6.01824870383183e-05,
+      "mean": 3.6322001456698753e-06
+    },
+    "activations": {
+      "max": 0.00011707094544277652,
+      "mean": 2.7246184806360043e-06
+    }
+  }
+}

@@ -17,7 +17,11 @@ Run the same checks as CI:
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
 
-CI also runs the tests on Rust 1.95, the oldest version we support.
+CI also runs the tests on Rust 1.95, the oldest version we support. The tests use
+a tiny random model and need no download.
+
+If you change how the model runs, also compare it with the real reference, as
+described in [tools/reference](tools/reference/README.md).
 
 ## Code
 

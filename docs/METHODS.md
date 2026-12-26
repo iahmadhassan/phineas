@@ -1,7 +1,8 @@
 # Methods
 
-**Status: no experiment has been run.** Only the Hugging Face reference data
-exists. This is the plan the first experiment will follow. "Open" means
+**Status: no experiment has been run.** The model can be scanned, and matches
+Hugging Face on prompts of up to 270 tokens. This is the plan the first
+experiment will follow. "Open" means
 undecided. A "proposed default" is what we will use first, and the experiment
 has to confirm it.
 
@@ -39,9 +40,9 @@ the model unchanged. The proposed handling is:
 In the reference data (10 prompts, from
 `results/reference/qwen2.5-0.5b.json`):
 
-- In layers 2, 3 and 21, one neuron each (813, 2247 and 567) reaches between
-  1,043 and 1,753 at position 0, and at most two others pass 100. No later
-  position in those layers goes above 50.
+- In layers 2, 3 and 21, one neuron each (813, 2247 and 567) is between 1,007
+  and 1,753 in size at position 0 in every prompt, and at most two others pass
+  100. No later position in those layers goes above 50.
 - In layers 2 to 18, 20 and 21, position 0 looks almost the same whatever the
   prompt says (cosine similarity above 0.99 between prompts). For last tokens it
   is below 0.2.
@@ -49,8 +50,20 @@ In the reference data (10 prompts, from
   of 14.7 times its own length in layer 2, 10.5 in layer 3 and 1.8 in layer 21.
 - In most other layers position 0 is smaller than later positions, not larger.
 
-A single-token prompt has no later positions, so its means are undefined and
-must be marked as such, never stored as 0 or NaN.
+A single-token prompt has no later positions, so its means are undefined.
+`phineas scan` leaves out its row in the mean arrays and sets `mean_row` to null
+in the JSON file, so it is never stored as 0 or NaN.
+
+**Known position-0 outliers.** These neurons are huge at position 0 whatever the
+prompt says:
+
+| Layer | Neuron | Largest value seen at position 0 |
+| --- | --- | --- |
+| 2 | 813 | -1,742 |
+| 3 | 2247 | -1,043 |
+| 21 | 567 | -1,753 |
+
+If one is ever chosen, or drawn as a random control, the result must say so.
 
 ### Also open, with no default yet
 
@@ -64,10 +77,17 @@ These must be fixed before the held-out set is used.
 
 ## Ablation (open)
 
-Proposed default: report both kinds, applied to `a` at every token.
+Proposed defaults:
 
-- **Mean ablation (primary):** replace `a` with that neuron's mean, computed on
-  the find set only.
+- **Ablate at positions 1 and later, never at position 0.** The outliers above
+  suggest that position 0 does a different job. A single-token prompt therefore
+  has nothing to ablate and cannot be used to measure an effect.
+- **Compute ablation means without position 0,** on the find set only. Whether
+  every token or every prompt counts equally in that mean is open.
+
+Report both kinds of ablation:
+
+- **Mean ablation (primary):** replace `a` with that neuron's mean.
 - **Zero ablation:** replace `a` with 0. This can push the model into states it
   never normally reaches, so it is the secondary measure.
 
@@ -104,16 +124,28 @@ the chosen neurons would change with a different find set.
 
 ## Correctness
 
-**Status: not done yet.** The reference data and limits exist. The Rust model
-does not.
+**Status: passed for the unmodified model** on 2026-12-26, on 11 prompts of 1 to
+270 tokens, 659 in total. **Not passed on longer prompts** (see below), and **not
+done yet under ablation.**
 
 Before any scan is trusted, our model's outputs must match the official Hugging
 Face implementation within a stated tolerance, on the same token IDs, weights
-and number format. The check will cover:
+and number format. The check covers:
 
-- the logits at every token position
-- the activations `a` in every layer
-- the logits under the same ablation in both implementations
+- the logits at every token position: passed
+- the activations `a` in every layer: passed
+- the logits under the same ablation in both implementations: not done yet
+
+Result, from `results/reference/rust-comparison.json`:
+
+- Token IDs are identical, and the top token agrees at all 659 positions.
+- The largest share of any limit used is 0.41, by the largest difference in
+  layer 9.
+- For information, Rust against f64: depending on the layer, its mean error is
+  between 0.98 and 1.10 times that of Hugging Face's own f32 run. Its largest
+  error is up to 1.29 times.
+
+To run it again, see `tools/reference/README.md`.
 
 ### Tolerance (approved and frozen, 2026-12-26)
 
@@ -163,6 +195,33 @@ order only when the reference gap between them is at most `2e`, not `e`. So:
 
 With `e` = 7.2e-4, `2e` is 1.4e-3. The smallest gap in the reference data is
 2.3e-3, so on these prompts the top token must agree at all 659 positions.
+
+### Longer prompts (open)
+
+`phineas scan` accepts up to 4,096 tokens, but the limits were measured on prompts
+of at most 270. In a one-off check on another text, cut to four lengths, they are
+exceeded from 1,024 tokens. Each number is the largest share of any activation
+limit, so above 1 is over:
+
+| Tokens | Rust vs HF f32 | Layers over | Rust vs f64 | HF f32 vs f64 |
+| --- | --- | --- | --- | --- |
+| 270 | 0.71 | 0 | 0.62 | 0.58 |
+| 512 | 0.93 | 0 | 0.63 | 0.90 |
+| 1,024 | 2.05 | 2 | 0.61 | 2.38 |
+| 2,048 | 3.71 | 16 | 0.64 | 3.30 |
+
+At 2,048 tokens the logits are also just over, at 1.06. The top token agrees at
+every position.
+
+The growing error is Hugging Face's, not ours. It computes rotary angles in f32,
+which gets less accurate at later positions. With only those angles computed in
+f64, its f32 run stays within 0.79 of the limits at every length. Rust already
+computes them in f64.
+
+The limits stay frozen, and `phineas scan` warns about prompts over 270 tokens. A
+separate check for them is planned: Rust against f64, on new texts, because the
+text above has already been seen. Its pass criteria are open and must be fixed
+before it is run.
 
 ## Reporting
 
