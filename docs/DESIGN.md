@@ -1,7 +1,8 @@
 # Design
 
-**Status: the model runs and can be scanned.** `map`, `ablate` and the browser
-view are planned. The table below says what exists.
+**Status: the model runs, can be scanned, and can have neurons switched off.** The
+commands `map` and `ablate` and the browser view are planned. The table below says what
+exists.
 
 ## Goals
 
@@ -29,10 +30,13 @@ view are planned. The table below says what exists.
 | --- | --- | --- |
 | `phineas-core::model` | Load weights and run the model | Exists |
 | `phineas-core::recording` | Record neuron activations | Exists |
-| `phineas-core::ablation` | Switch neurons off, draw random controls | Not started |
-| `phineas-core::statistics` | Effect sizes and confidence intervals | Not started |
+| `phineas-core::questions` | Mark the model's answers, pack questions together | Exists |
+| `phineas-core::scoring` | Score neurons for one task against others | Exists |
+| `phineas-core::ablation` | Switch neurons off, draw random controls | Exists |
+| `phineas-core::statistics` | Compare with random controls, confidence intervals | Exists |
 | `phineas-core::Error` | Typed errors for the library | Exists |
 | `phineas scan` | Run prompts and save activations | Exists |
+| `addition` example | Run the first experiment, for developers | Exists |
 | `phineas map` | Work out which neurons respond to what | Stub |
 | `phineas ablate` | Test chosen neurons against random controls | Stub |
 | Browser view | Show saved results in 3D and 2D | Not started |
@@ -67,6 +71,13 @@ result.
   position 0, value at the last token, and the mean and mean absolute value over
   every token except position 0), and a JSON file that describes them. The JSON
   file is written last, so if it exists the results are complete.
+- **Packing:** questions that share their worked examples run as one sequence with a
+  mask that keeps them apart. This is about three times fewer tokens, and needs no
+  key-value cache.
+- **Gradients:** candle's fast softmax and rotary embedding cannot be differentiated,
+  so a gradient run uses the same formulas written with basic operations.
+- **The first experiment is an example program,** not a command. What it needed from
+  the library is general, and the commands will be designed once it has a result.
 - **Threads:** one per physical core by default. On an i7-11800H, 8 threads were
   about a third faster than 16, and results were byte-for-byte identical with 1,
   4, 8, 12 and 16. A different processor may round differently.

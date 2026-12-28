@@ -14,6 +14,14 @@ Nothing has been released yet.
   folder.
 - A check that the model matches the official Hugging Face implementation, on
   prompts of up to 270 tokens. `phineas scan` warns about longer ones.
+- Zero and mean ablation of any set of neurons at every position except 0, checked
+  against Hugging Face, and random control sets matched by layer, by layer and size, or
+  by layer and strength.
+- Scoring of neurons for one task against others, by activation or by gradient.
+- Marking of questions with one right answer, with several packed into one run.
+- Bootstrap intervals and comparison with random controls.
+- The first experiment, on two-digit addition, as a developer example, with its pass
+  marks fixed in advance in `docs/METHODS.md`. **It has no result yet.**
 - Stub commands `map` and `ablate`. Each one exits with a "not implemented yet"
   error.
 - Developer scripts in `tools/reference/` that save reference outputs from the

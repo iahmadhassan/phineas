@@ -16,7 +16,15 @@ Then, from the repository root, compare the Rust model with the result:
 
     RAYON_NUM_THREADS=8 cargo run --release -p phineas-core --example compare_reference
 
-It fails if any limit in `docs/METHODS.md` is exceeded, or if the reference files
+To check ablation, packing and gradients as well, which takes about 20 minutes and
+7 GB of disk, first make the prompts in [tools/addition](../addition/README.md):
+
+    cd tools/reference
+    uv run --managed-python --locked make_ablation_reference.py
+    cd ../..
+    RAYON_NUM_THREADS=8 cargo run --release -p phineas-core --example compare_ablation
+
+Each check fails if any limit in `docs/METHODS.md` is exceeded, or if the reference files
 have changed. The limits are frozen, so do not regenerate them to get a pass.
 
 | File | What it holds | In git |
@@ -25,6 +33,9 @@ have changed. The limits are frozen, so do not regenerate them to get a pass.
 | `results/raw/reference/` | Token IDs, logits and every MLP activation, for three variants | No |
 | `results/reference/qwen2.5-0.5b.json` | Differences between the variants, limits, activation sizes, versions, commit hash and thread count | Yes |
 | `results/reference/rust-comparison.json` | How close the Rust model is, layer by layer | Yes |
+| `results/raw/reference-ablation/` | The same outputs with neurons switched off, and gradients | No |
+| `results/reference/ablation.json` | The ablation cases, the gradient limit and file hashes | Yes |
+| `results/reference/rust-ablation-comparison.json` | How close Rust is under ablation, packed and for gradients | Yes |
 | `results/reference/limit-checks.json` | Whether the limits accept correct variants and reject wrong ones | Yes |
 
 The three variants are `eager-f32` (the reference), `sdpa-f32` and `sdpa-f64`.

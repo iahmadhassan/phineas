@@ -2,8 +2,7 @@
 //! and testing it by switching them off.
 //!
 //! **Status: early experiment.** This crate can load Qwen2 models, run them on
-//! the CPU and record their MLP neurons. [`ablation`] and [`statistics`] contain
-//! no code yet.
+//! the CPU, record their MLP neurons, score neurons for a task and switch them off.
 //!
 //! This crate never depends on the command-line tool or on any user interface.
 //!
@@ -17,7 +16,9 @@ pub mod ablation;
 mod device;
 mod error;
 pub mod model;
+pub mod questions;
 pub mod recording;
+pub mod scoring;
 pub mod statistics;
 
 pub use error::{Error, Result};

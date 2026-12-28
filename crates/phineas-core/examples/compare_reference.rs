@@ -11,93 +11,22 @@
 //! Hugging Face's eager f32 run. The comparison with f64 is information only. The
 //! limits are explained in `docs/METHODS.md`. They are frozen.
 
-use std::collections::HashMap;
-use std::error::Error;
+mod reference_support;
+
 use std::path::Path;
 use std::process::ExitCode;
 
-use candle_core::{DType, Device, Tensor};
+use candle_core::DType;
 use phineas_core::model::{HubModel, Model, ModelFiles};
 use phineas_core::recording::PromptFile;
-use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
+use reference_support::{
+    AnyResult, Difference, REFERENCE_SHA256, approved_reference, load, number, sha256, top, wide,
+};
+use serde_json::json;
 
-const REFERENCE: &str = "results/reference/qwen2.5-0.5b.json";
-/// The approved file. It holds the limits, so a changed file is refused.
-const REFERENCE_SHA256: &str = "17d432cf210c28bc5ec481085dfb22e3237ad738b18969a5e7c5223a2b2f58ea";
 const RAW: &str = "results/raw/reference";
 const PROMPTS: &str = "tools/reference/prompts.jsonl";
 const OUTPUT: &str = "results/reference/rust-comparison.json";
-
-type AnyResult<T> = Result<T, Box<dyn Error>>;
-
-/// Largest and mean absolute difference, built up over prompts.
-#[derive(Default, Clone, Copy)]
-struct Difference {
-    max: f64,
-    sum: f64,
-    count: usize,
-}
-
-impl Difference {
-    fn add(&mut self, ours: &[f32], theirs: &[f64]) {
-        assert_eq!(ours.len(), theirs.len());
-        for (&a, &b) in ours.iter().zip(theirs) {
-            let difference = (f64::from(a) - b).abs();
-            assert!(difference.is_finite());
-            self.max = self.max.max(difference);
-            self.sum += difference;
-        }
-        self.count += ours.len();
-    }
-
-    fn mean(&self) -> f64 {
-        self.sum / self.count as f64
-    }
-
-    fn json(&self) -> Value {
-        json!({"max": self.max, "mean": self.mean()})
-    }
-
-    /// The larger of the two shares of the limit. Above 1 is a failure.
-    fn share(&self, limit: &Value) -> f64 {
-        (self.max / number(&limit["max"])).max(self.mean() / number(&limit["mean"]))
-    }
-}
-
-fn number(value: &Value) -> f64 {
-    value.as_f64().expect("the reference file holds a number")
-}
-
-/// Read one prompt's reference, after checking that the file has not changed.
-fn load(variant: &str, prompt: &str, hashes: &Value) -> AnyResult<HashMap<String, Tensor>> {
-    let name = format!("{variant}/{prompt}.safetensors");
-    let bytes = std::fs::read(Path::new(RAW).join(&name))?;
-    if hashes[&name] != sha256(&bytes) {
-        return Err(format!("{name} is not the file that the limits were measured on").into());
-    }
-    Ok(candle_core::safetensors::load_buffer(&bytes, &Device::Cpu)?)
-}
-
-fn sha256(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    digest.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-fn wide(tensor: &Tensor) -> AnyResult<Vec<f64>> {
-    Ok(tensor.to_dtype(DType::F64)?.flatten_all()?.to_vec1()?)
-}
-
-/// Index of the largest entry, or the first of them if several are equal.
-fn top(row: impl Iterator<Item = f64>) -> usize {
-    let (mut best, mut largest) = (0, f64::NEG_INFINITY);
-    for (i, value) in row.enumerate() {
-        if value > largest {
-            (best, largest) = (i, value);
-        }
-    }
-    best
-}
 
 fn main() -> AnyResult<ExitCode> {
     // If this run stops early, an older PASS must not be left behind.
@@ -105,11 +34,7 @@ fn main() -> AnyResult<ExitCode> {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
         _ => {}
     }
-    let reference = std::fs::read(REFERENCE)?;
-    if sha256(&reference) != REFERENCE_SHA256 {
-        return Err(format!("{REFERENCE} is not the approved file, which is frozen").into());
-    }
-    let reference: Value = serde_json::from_slice(&reference)?;
+    let reference = approved_reference()?;
     let (metadata, limits) = (&reference["metadata"], &reference["proposed_limits"]);
     let hashes = &metadata["output_files_sha256"];
     let prompts = PromptFile::read(Path::new(PROMPTS))?;
@@ -138,8 +63,8 @@ fn main() -> AnyResult<ExitCode> {
     let (mut ties, mut wrong_tops) = (Vec::new(), Vec::new());
 
     for prompt in &prompts.prompts {
-        let eager = load("eager-f32", &prompt.id, hashes)?;
-        let exact = load("sdpa-f64", &prompt.id, hashes)?;
+        let eager = load(RAW, &format!("eager-f32/{}", prompt.id), hashes)?;
+        let exact = load(RAW, &format!("sdpa-f64/{}", prompt.id), hashes)?;
         let expected_ids = eager["input_ids"].to_dtype(DType::U32)?.to_vec1::<u32>()?;
         let ids = model.tokenize(&prompt.text)?;
         if ids != expected_ids {

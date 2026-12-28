@@ -1,0 +1,990 @@
+{
+  "chosen_strength": 177.83437266655324,
+  "equal_strength": {
+    "held_out_sets": [
+      {
+        "neurons": 1874,
+        "neurons_sha256": "06cbb8c3d5728bc25536e5ec07e1b46bd5a997f34690d2c97bff104ca5dc2c9d",
+        "strength_ratio": 1.007159437869035
+      },
+      {
+        "neurons": 1814,
+        "neurons_sha256": "f9c93c1be563796799b2be3c98b8c58b7f338ce81c62e90546d072fe4a0217ad",
+        "strength_ratio": 1.0106584921664281
+      },
+      {
+        "neurons": 1880,
+        "neurons_sha256": "5448a55fef3c6792e83b660d0ac983508fd894cb8d73018fb49586eb190a925b",
+        "strength_ratio": 1.0110635625684798
+      },
+      {
+        "neurons": 1891,
+        "neurons_sha256": "f3699565799f0196873ff4177cea7354ef203057b7a100c3568071035ecc6b74",
+        "strength_ratio": 1.0066572272803946
+      },
+      {
+        "neurons": 1856,
+        "neurons_sha256": "ea94de00db9ee1d9dfd4089bfe2a3a169263c47c67417b447cb93040e44447c7",
+        "strength_ratio": 1.010836187767902
+      },
+      {
+        "neurons": 1763,
+        "neurons_sha256": "06487006c477565f78bb9b4a39f2ac2ea58503dc17e5cf9a0a88180037ccd9e1",
+        "strength_ratio": 1.010153705772041
+      },
+      {
+        "neurons": 1874,
+        "neurons_sha256": "0f89e8e8229768ec55ed9099d121b1a179ef5a0e21fd8573b87474ebe9130bdd",
+        "strength_ratio": 1.0167387904978946
+      },
+      {
+        "neurons": 1801,
+        "neurons_sha256": "e3ab6991b80f5f1ffc31d5a8a5913d7d5b19f44abef56cde24a1fa7f8095896e",
+        "strength_ratio": 1.0315540299698773
+      },
+      {
+        "neurons": 1796,
+        "neurons_sha256": "7ff4e4e99dc241aa9bf5ff3a40a6bd42a4975f7fb6b3d5d428ab3cc342906e78",
+        "strength_ratio": 1.0199321017525325
+      },
+      {
+        "neurons": 1862,
+        "neurons_sha256": "de46fb33b3c5dd2552f5930d867f407007d6f6af2f93aa379cdccaf25a81b5c4",
+        "strength_ratio": 1.0130852466328977
+      },
+      {
+        "neurons": 1844,
+        "neurons_sha256": "2635f0edf1f62696607b585140e041c535dabec5baf106c560209daf9fc8db32",
+        "strength_ratio": 1.008620824321837
+      },
+      {
+        "neurons": 1822,
+        "neurons_sha256": "ca58a95eb7d2c6a02446fb81fa0db7b0b6607b9d1dee3a0c404a08fe21864df4",
+        "strength_ratio": 1.0194484801168162
+      },
+      {
+        "neurons": 1776,
+        "neurons_sha256": "1f7bdbb49505c854f55315d88a050a088b6b4591045cf1d8c243d016fb187d9a",
+        "strength_ratio": 1.0156714237995284
+      },
+      {
+        "neurons": 1813,
+        "neurons_sha256": "ef54a9083c0e88a588a10a12130ddd9605eda99a3d0043c1df2be28dd3755b86",
+        "strength_ratio": 1.0194190238905232
+      },
+      {
+        "neurons": 1797,
+        "neurons_sha256": "453a81a2eac3cb22340714e8acf6db8011a2baedb76acbdf5f56b20a91bd90bd",
+        "strength_ratio": 1.0060097250359958
+      },
+      {
+        "neurons": 1893,
+        "neurons_sha256": "b2383164c977d8a123c1d27aa4e5f2493e8cc0c20249e6ec69b899197b48b4cd",
+        "strength_ratio": 1.0194141915056367
+      },
+      {
+        "neurons": 1850,
+        "neurons_sha256": "a45c9c419aded7cd1375afacfd67a752796e3d1e0632928f6845b6d959452699",
+        "strength_ratio": 1.0055605233682465
+      },
+      {
+        "neurons": 1875,
+        "neurons_sha256": "a65c0c08a5e9c760fa040ec200f3443f66d289809e44c17ffe243f2b0c916752",
+        "strength_ratio": 1.0067522088103042
+      },
+      {
+        "neurons": 1806,
+        "neurons_sha256": "3c10f70dc12e646c30ad96c43db43671c4f7c89525cd799fb7c852b2dfbdbace",
+        "strength_ratio": 1.008227755639245
+      },
+      {
+        "neurons": 1899,
+        "neurons_sha256": "e640b126aea313dd12fe5fee723375b529388961b5b127444ac209e86526465f",
+        "strength_ratio": 1.0064599346944845
+      },
+      {
+        "neurons": 1792,
+        "neurons_sha256": "7f7714ac3c2e513baf525275eb4f1a708dd8e87a4e2a443ca87ed0068c4e0374",
+        "strength_ratio": 1.020182671612334
+      },
+      {
+        "neurons": 1889,
+        "neurons_sha256": "1d46676416d9bb3c7e5234aae01ec446a59035aadc02d1749933ef61f0340243",
+        "strength_ratio": 1.011078693862137
+      },
+      {
+        "neurons": 1735,
+        "neurons_sha256": "7ca30a4f69a461ae805e4d8b6d4effd386178934b1e6f65960012c55be4826e1",
+        "strength_ratio": 1.007761521383058
+      },
+      {
+        "neurons": 1875,
+        "neurons_sha256": "21d7775b605bee9bebad6911e520f5338989cd7b9cc9faa7499fb3ace1eeeeab",
+        "strength_ratio": 1.005941576489484
+      },
+      {
+        "neurons": 1734,
+        "neurons_sha256": "e5108859bfe54987d79a03aff795f73da4eb8312ba4f71f18ea1867d0eb5f100",
+        "strength_ratio": 1.0060679024629753
+      },
+      {
+        "neurons": 1828,
+        "neurons_sha256": "cd998bb5cc9aa850bc6191df9b3ec2f67a7260738fa190c2d665dd1d0ad6923b",
+        "strength_ratio": 1.0074332592209685
+      },
+      {
+        "neurons": 1863,
+        "neurons_sha256": "a155da98228053e18ce763d3346bc95abf00ad9e2660f851808accb73bd3b866",
+        "strength_ratio": 1.022014545841761
+      },
+      {
+        "neurons": 1900,
+        "neurons_sha256": "a5995c5af9625421f367a592daa7cb3b39856a80042bb276bd33f0de79f2487e",
+        "strength_ratio": 1.0066335778028173
+      },
+      {
+        "neurons": 1810,
+        "neurons_sha256": "f6047e118329a93bd19536c1d8ec50b17b0d4221adf0ad863a98844f70c5594f",
+        "strength_ratio": 1.0072893434676755
+      },
+      {
+        "neurons": 1826,
+        "neurons_sha256": "d7f594afbea4f2468267066964d5b383e9088c1d760c56553586499c03c2269d",
+        "strength_ratio": 1.004944409666799
+      },
+      {
+        "neurons": 1801,
+        "neurons_sha256": "e46cc06a7de5604262fe26eb53fe4e6d6e1b7f010301a21a6f30af7b27051933",
+        "strength_ratio": 1.0053682205321695
+      },
+      {
+        "neurons": 1748,
+        "neurons_sha256": "ad3b04e815a6d010df96467f48d7645cb66dec215df6ac0536c1090b654535ac",
+        "strength_ratio": 1.0087808256761124
+      },
+      {
+        "neurons": 1907,
+        "neurons_sha256": "d116e373627ac86de66af8afc0a5a80385747e56199de6044b628aebd9ed647f",
+        "strength_ratio": 1.0106530689729916
+      },
+      {
+        "neurons": 1797,
+        "neurons_sha256": "581b882dc5363633d493f426e4c933c4e1f5dc88c284f7136f39d100ec0fd81d",
+        "strength_ratio": 1.010372801536379
+      },
+      {
+        "neurons": 1891,
+        "neurons_sha256": "936a0f9057c7e4c8050782e00966bb29c1d700dab1da600e951ec57110d21a62",
+        "strength_ratio": 1.0061734161682265
+      },
+      {
+        "neurons": 1759,
+        "neurons_sha256": "bb730ff00220671c338ef957f886928b4eb7cf62c86742fa391647431e690eb6",
+        "strength_ratio": 1.0084172258492394
+      },
+      {
+        "neurons": 1874,
+        "neurons_sha256": "b1197ee1a3d24e98da017f9bbad5900769447df0440ee000691c62b203cc5324",
+        "strength_ratio": 1.0087856287711028
+      },
+      {
+        "neurons": 1844,
+        "neurons_sha256": "882f6772f7ee1a2057c84b20c9e5bc0bafb2334b317f913bd108547920fad712",
+        "strength_ratio": 1.0063045197384917
+      },
+      {
+        "neurons": 1863,
+        "neurons_sha256": "8dfb65b19f8e1fecadfdb932aa926b7623832fcd231ba5128cdc03afcf55f1c7",
+        "strength_ratio": 1.007835529498525
+      },
+      {
+        "neurons": 1851,
+        "neurons_sha256": "c42e63f18632a639b232bc264b360af3299ce47b32e4a06f4281a6b6729406a0",
+        "strength_ratio": 1.0103728572838295
+      },
+      {
+        "neurons": 1834,
+        "neurons_sha256": "b9ee284a158f2ac0c90f95d43f3e421671acb2ed994af27cead96fef67f0b5dd",
+        "strength_ratio": 1.00640525162573
+      },
+      {
+        "neurons": 1933,
+        "neurons_sha256": "f70c0c3e53611e1d0d733d502fa73354b9a4862c36a59687c6d6da24c701d7b0",
+        "strength_ratio": 1.0053825958581053
+      },
+      {
+        "neurons": 1895,
+        "neurons_sha256": "62d518cdb7779fd08c2975f68318c5cd4cf1ed6d73f7a233d475346c27dd40e3",
+        "strength_ratio": 1.0078937364679748
+      },
+      {
+        "neurons": 1873,
+        "neurons_sha256": "d42fcf187f749aebcb801969cc9d92a76bbb6778b6e7cf8d61f500564775bd0f",
+        "strength_ratio": 1.0110252568267626
+      },
+      {
+        "neurons": 1878,
+        "neurons_sha256": "b63b377cd28d8054b427331b5abec9c036213864b6d1b87ed17023a0c9e8ee7a",
+        "strength_ratio": 1.0053743369063122
+      },
+      {
+        "neurons": 1927,
+        "neurons_sha256": "7ac8fc5776e17a1b669b0900e89a274bd7745eb4ac11f538c3dd5ffe32dfec01",
+        "strength_ratio": 1.012019556269262
+      },
+      {
+        "neurons": 1811,
+        "neurons_sha256": "83b4df698f047aa317066904dee5004ebd4842e973a1509bf70dfb60b7b940a0",
+        "strength_ratio": 1.0073280803197482
+      },
+      {
+        "neurons": 1735,
+        "neurons_sha256": "319ddac94b2f105589bd863c2341aee7924db3617899611e161d5de78cb71d7f",
+        "strength_ratio": 1.0075324231695237
+      },
+      {
+        "neurons": 1914,
+        "neurons_sha256": "ba541a8a617199b9e6b4d4d4efedd6c4b8f60765811011af278a8fd94d8a9a82",
+        "strength_ratio": 1.0169318983085163
+      },
+      {
+        "neurons": 1865,
+        "neurons_sha256": "2fb65719638219827bbfb4f9584e3584fa9c835d6dc94229fdc613754e30bd81",
+        "strength_ratio": 1.0230307050094953
+      },
+      {
+        "neurons": 1837,
+        "neurons_sha256": "1da321f7548f19b0b8720f4a83c6af813b5cd4fc1251e9f780abd74f9dfbcdb3",
+        "strength_ratio": 1.0080627500388835
+      },
+      {
+        "neurons": 1846,
+        "neurons_sha256": "ce200801c9d8e360f0f8fc93105d0a0e9d94647bd5df495ad4dd3dac980cb0d1",
+        "strength_ratio": 1.0082801698323083
+      },
+      {
+        "neurons": 1959,
+        "neurons_sha256": "d79746aaa71595e99f26626b0d3fbf40de88786f204b72de094a26d37748cb45",
+        "strength_ratio": 1.0068243336069032
+      },
+      {
+        "neurons": 1725,
+        "neurons_sha256": "2759533a883d31c23d771e4514e35de36462e56d222143ae207308a1f6cf5b8f",
+        "strength_ratio": 1.0125839491036714
+      },
+      {
+        "neurons": 1811,
+        "neurons_sha256": "51c98b3480daee272e99a624efc0ae5055920bce7ff277d1c9e73e2f98e571ed",
+        "strength_ratio": 1.0090134221925544
+      },
+      {
+        "neurons": 1749,
+        "neurons_sha256": "d8c620dd8d336d216708427da8205a1d84b19f7d6746b67ff91968bf58a11fb4",
+        "strength_ratio": 1.00537708282126
+      },
+      {
+        "neurons": 1889,
+        "neurons_sha256": "791196043415a93ed4cd7e94ec4f7fd9ccb29b9b1f3032e6461834dc5626627b",
+        "strength_ratio": 1.0084959571682595
+      },
+      {
+        "neurons": 1768,
+        "neurons_sha256": "00432629f8d020a774dd09e172bcc7672d9744664e3791aad3e9226acaff0348",
+        "strength_ratio": 1.0151310243055134
+      },
+      {
+        "neurons": 1773,
+        "neurons_sha256": "264dd4448ccb11a05ebdabd795790e04c99820842c30b188d8a76c1cacfeae4a",
+        "strength_ratio": 1.0127157168687388
+      },
+      {
+        "neurons": 1785,
+        "neurons_sha256": "a7ff561a087218500a8bc3b7128fc727947c8e1020f25981f3a6f121be2e9f5e",
+        "strength_ratio": 1.0119896826271348
+      },
+      {
+        "neurons": 1832,
+        "neurons_sha256": "c98625bc79b638e2ff98a431c431119eb38bf09832a3d65c27859e3501be0671",
+        "strength_ratio": 1.0100767096918029
+      },
+      {
+        "neurons": 1797,
+        "neurons_sha256": "22264ba429ff44ff54ab5b1275b74391ab2f5c117af7e843ad36b2561f0d3c3f",
+        "strength_ratio": 1.0105985421327583
+      },
+      {
+        "neurons": 1959,
+        "neurons_sha256": "283e9c7464c86f6669aa87980bc940479fd9b787208fcd19dce103cbc3ce7dd4",
+        "strength_ratio": 1.0088521446026928
+      },
+      {
+        "neurons": 1750,
+        "neurons_sha256": "65d45eb506c35b9c4b4226597e873c755d2b1a2c4383be62e0c45426c7a00628",
+        "strength_ratio": 1.0278324249257407
+      },
+      {
+        "neurons": 1908,
+        "neurons_sha256": "5804cb14cad1eba941f37d7e65223013ffd43dc6e60fc3d94c7352a36a5016dd",
+        "strength_ratio": 1.004027998144648
+      },
+      {
+        "neurons": 1930,
+        "neurons_sha256": "0a60a62dc38b2e92c29465ec90b831e875f3c20b05866ae63a50c441a825d618",
+        "strength_ratio": 1.0122754828792315
+      },
+      {
+        "neurons": 1890,
+        "neurons_sha256": "64e5951e6f70e4b922482e675fad104a840b8a84681427559a79b7ff6f8a1587",
+        "strength_ratio": 1.0187900727720687
+      },
+      {
+        "neurons": 1860,
+        "neurons_sha256": "6a0555d75f43e47d36839fa1d3c33673e559abf0d59a545e0e86a82e6fd97ea9",
+        "strength_ratio": 1.0062018576526277
+      },
+      {
+        "neurons": 1897,
+        "neurons_sha256": "6dc67905888beaed4c2d446167985e1b35f511b7e0a3ead9ce4c61dddf30c3e0",
+        "strength_ratio": 1.0077774430389745
+      },
+      {
+        "neurons": 1888,
+        "neurons_sha256": "a5d77afe2c13834204d835921af917aba6d246f74c666287572b469eecc303d2",
+        "strength_ratio": 1.0058816482545037
+      },
+      {
+        "neurons": 1829,
+        "neurons_sha256": "160655ce545723db05a6093e8b1d569b584e81c0ba4dedb52febe763eeb2666d",
+        "strength_ratio": 1.008966969982199
+      },
+      {
+        "neurons": 1813,
+        "neurons_sha256": "87060946c94209178c694b62dd9a2e11dfaf373a00e8a1b7bf59078aa06aa108",
+        "strength_ratio": 1.0050278546317113
+      },
+      {
+        "neurons": 1722,
+        "neurons_sha256": "50b5fcd50d2ebff0f807fd853043f7a59ab75376a39e2792b2752e6ecab98ca9",
+        "strength_ratio": 1.0047397051940343
+      },
+      {
+        "neurons": 1768,
+        "neurons_sha256": "2f4069a08ba64e4ea075e0a44acd817a8f132d29cebf0fefe61479f16d7b3408",
+        "strength_ratio": 1.0091736984870352
+      },
+      {
+        "neurons": 1751,
+        "neurons_sha256": "dbe5a8194e07753a443306edc04017face39ce9f687f3b1be004f105f3d47c47",
+        "strength_ratio": 1.0101540119797912
+      },
+      {
+        "neurons": 1867,
+        "neurons_sha256": "2ec686fc2ed867fa91275e9e3f1c749729ccc253d8d19cee4d7e2a0b8c29e661",
+        "strength_ratio": 1.0058724263499603
+      },
+      {
+        "neurons": 1811,
+        "neurons_sha256": "c8b14a0b4957c35d7e70f59a92b2d61c2095a92e6a15f3f63878a5031f9a7815",
+        "strength_ratio": 1.0104962547765257
+      },
+      {
+        "neurons": 1856,
+        "neurons_sha256": "6115590b66fbfc6e02fbd6e8d47ca9dd474ec68013679a7254967917f9f69858",
+        "strength_ratio": 1.0126457617942453
+      },
+      {
+        "neurons": 1760,
+        "neurons_sha256": "c86ed29f8c9dd5fb026076d9871c6feef7fe2308b0089ffe7bbb1a2c1546076d",
+        "strength_ratio": 1.0175127827383674
+      },
+      {
+        "neurons": 1856,
+        "neurons_sha256": "167fffd388f3b5a879c06e55e7f64c85f0642baad71494268c0ead78dbd7811a",
+        "strength_ratio": 1.007662077071156
+      },
+      {
+        "neurons": 1878,
+        "neurons_sha256": "b13ef83fa796faeaf95afefcb88a6e9a488701deafba80a07dc61db3781aeee1",
+        "strength_ratio": 1.023590425402055
+      },
+      {
+        "neurons": 1717,
+        "neurons_sha256": "cd50783c6da622ded3d0107f893f49a78b0bed1134e372ddfdf594e2affccd1c",
+        "strength_ratio": 1.0084252982985193
+      },
+      {
+        "neurons": 1767,
+        "neurons_sha256": "9dbeb3193120ed6f7a174c2b8d204838b35f6aa925e9d4d3fec7baa8ea5b8648",
+        "strength_ratio": 1.0168361963561414
+      },
+      {
+        "neurons": 1844,
+        "neurons_sha256": "6db489c2629e22b04a40567190fdba3669455eeb697b8d93eea42fa2ca3016d0",
+        "strength_ratio": 1.0152265169859245
+      },
+      {
+        "neurons": 1907,
+        "neurons_sha256": "55a9fa838b7d1c0efe19323fc7aa55fb376247fba2db9bc526d2809506f05344",
+        "strength_ratio": 1.0130008901575693
+      },
+      {
+        "neurons": 1770,
+        "neurons_sha256": "7a7823e47e8994ad19d09c92e0041d739cd3ba9442b92944343f87c74c0a556e",
+        "strength_ratio": 1.005304970369404
+      },
+      {
+        "neurons": 1826,
+        "neurons_sha256": "c1e56ea25557a87b930527181b93c9a479683ab62b6da7f12824bead11c55ae3",
+        "strength_ratio": 1.0117107727051824
+      },
+      {
+        "neurons": 1834,
+        "neurons_sha256": "85ea8e81f8a1708e7de451905a697f6cabe8e350b4c8e19ed88058b786bdcb3d",
+        "strength_ratio": 1.0225960036932253
+      },
+      {
+        "neurons": 1769,
+        "neurons_sha256": "12e9634119d024c208562b238bcc7700e36a1ddd18e66180a489c69bac8cf970",
+        "strength_ratio": 1.0139526801310044
+      },
+      {
+        "neurons": 1857,
+        "neurons_sha256": "53b03fda5781d0a6669faad030d6622f068481e0acdb6107ea494c2e8123db51",
+        "strength_ratio": 1.0080915778427535
+      },
+      {
+        "neurons": 1870,
+        "neurons_sha256": "5bd58f12ed8c7966e8bc0b0caff92ff0a526688825ed220ff012511b8320ac3d",
+        "strength_ratio": 1.0161577668447233
+      },
+      {
+        "neurons": 1906,
+        "neurons_sha256": "4a4ab707d35eb63e4f5a2169cd84a4d55fe7aa986a9431ff1fb57dbedf685563",
+        "strength_ratio": 1.0138595401802275
+      },
+      {
+        "neurons": 1786,
+        "neurons_sha256": "a431583700499763a12e013e8d6f0bdd8b82542430f33237d5dec14eeed5e25d",
+        "strength_ratio": 1.0129412295464728
+      },
+      {
+        "neurons": 1785,
+        "neurons_sha256": "80f8ed4ef0ea67dc0b02bbe9ff9238aa9d5eccdc12e30bd8183778a7e1d1da6e",
+        "strength_ratio": 1.0124384852616988
+      },
+      {
+        "neurons": 1772,
+        "neurons_sha256": "dfb824f0b38aba92040073b5d18807c82da095aadeba66f8d10daa921b17bfb7",
+        "strength_ratio": 1.027959572280604
+      },
+      {
+        "neurons": 1810,
+        "neurons_sha256": "93b2dbbe8eb5f3c2a1d298da7caa65715b8c7027030502f98e06a9862719b668",
+        "strength_ratio": 1.0154365276980228
+      },
+      {
+        "neurons": 1912,
+        "neurons_sha256": "7612d7508d903bc622242e687a57064dc1efa2129efea9735bf47148a32ad7d7",
+        "strength_ratio": 1.01149231021452
+      },
+      {
+        "neurons": 1838,
+        "neurons_sha256": "67d58c84554d92d764ba1b213a7cfd152680402b7c747336278332c95ca9e7bf",
+        "strength_ratio": 1.006268240121356
+      },
+      {
+        "neurons": 1918,
+        "neurons_sha256": "aa07dc476147483ea76f4950bcb9c3885f5ccdb4f16e14c592a5766083bbc679",
+        "strength_ratio": 1.0073162603420973
+      },
+      {
+        "neurons": 1837,
+        "neurons_sha256": "62ea9dd8c9338bae7d9e15dd9226d0d34b78b109d7e7c394c5e2a99d365f9102",
+        "strength_ratio": 1.015201346697375
+      }
+    ],
+    "seed": 20261226258
+  },
+  "map_sha256": "651dff1f4ac3b90d7364272d4a3c32b0c01d20cfdfc1b4a03d786f964d542205",
+  "other_group": {
+    "layer_and_neuron": [
+      [
+        5,
+        2350
+      ],
+      [
+        6,
+        3446
+      ],
+      [
+        7,
+        461
+      ],
+      [
+        8,
+        686
+      ],
+      [
+        8,
+        3693
+      ],
+      [
+        9,
+        2471
+      ],
+      [
+        10,
+        1857
+      ],
+      [
+        10,
+        1942
+      ],
+      [
+        10,
+        2917
+      ],
+      [
+        10,
+        3010
+      ],
+      [
+        10,
+        4422
+      ],
+      [
+        11,
+        2542
+      ],
+      [
+        11,
+        2594
+      ],
+      [
+        11,
+        2603
+      ],
+      [
+        11,
+        2666
+      ],
+      [
+        12,
+        703
+      ],
+      [
+        12,
+        1240
+      ],
+      [
+        12,
+        1811
+      ],
+      [
+        13,
+        61
+      ],
+      [
+        13,
+        1942
+      ],
+      [
+        13,
+        4245
+      ],
+      [
+        13,
+        4788
+      ],
+      [
+        14,
+        590
+      ],
+      [
+        14,
+        1096
+      ],
+      [
+        14,
+        1425
+      ],
+      [
+        14,
+        1692
+      ],
+      [
+        14,
+        2102
+      ],
+      [
+        14,
+        2628
+      ],
+      [
+        14,
+        3386
+      ],
+      [
+        14,
+        3527
+      ],
+      [
+        14,
+        3630
+      ],
+      [
+        14,
+        3670
+      ],
+      [
+        14,
+        4100
+      ],
+      [
+        14,
+        4311
+      ],
+      [
+        14,
+        4794
+      ],
+      [
+        14,
+        4818
+      ],
+      [
+        15,
+        90
+      ],
+      [
+        15,
+        234
+      ],
+      [
+        15,
+        768
+      ],
+      [
+        15,
+        890
+      ],
+      [
+        15,
+        1024
+      ],
+      [
+        15,
+        1202
+      ],
+      [
+        15,
+        2442
+      ],
+      [
+        15,
+        2925
+      ],
+      [
+        15,
+        3071
+      ],
+      [
+        15,
+        3107
+      ],
+      [
+        15,
+        3231
+      ],
+      [
+        15,
+        3373
+      ],
+      [
+        15,
+        3443
+      ],
+      [
+        15,
+        3725
+      ],
+      [
+        15,
+        4571
+      ],
+      [
+        15,
+        4697
+      ],
+      [
+        15,
+        4733
+      ],
+      [
+        16,
+        67
+      ],
+      [
+        16,
+        855
+      ],
+      [
+        16,
+        1325
+      ],
+      [
+        16,
+        1554
+      ],
+      [
+        16,
+        1775
+      ],
+      [
+        16,
+        2003
+      ],
+      [
+        16,
+        2733
+      ],
+      [
+        16,
+        2844
+      ],
+      [
+        16,
+        2905
+      ],
+      [
+        16,
+        3016
+      ],
+      [
+        16,
+        3411
+      ],
+      [
+        16,
+        3416
+      ],
+      [
+        16,
+        3460
+      ],
+      [
+        16,
+        4081
+      ],
+      [
+        16,
+        4209
+      ],
+      [
+        16,
+        4223
+      ],
+      [
+        16,
+        4539
+      ],
+      [
+        16,
+        4832
+      ],
+      [
+        17,
+        506
+      ],
+      [
+        17,
+        568
+      ],
+      [
+        17,
+        874
+      ],
+      [
+        17,
+        1344
+      ],
+      [
+        17,
+        2663
+      ],
+      [
+        17,
+        2888
+      ],
+      [
+        17,
+        3654
+      ],
+      [
+        17,
+        4045
+      ],
+      [
+        17,
+        4447
+      ],
+      [
+        17,
+        4729
+      ],
+      [
+        17,
+        4809
+      ],
+      [
+        18,
+        457
+      ],
+      [
+        18,
+        739
+      ],
+      [
+        18,
+        887
+      ],
+      [
+        18,
+        1147
+      ],
+      [
+        18,
+        1205
+      ],
+      [
+        18,
+        1817
+      ],
+      [
+        18,
+        2630
+      ],
+      [
+        18,
+        3417
+      ],
+      [
+        18,
+        3877
+      ],
+      [
+        18,
+        3930
+      ],
+      [
+        18,
+        4433
+      ],
+      [
+        18,
+        4469
+      ],
+      [
+        19,
+        62
+      ],
+      [
+        19,
+        229
+      ],
+      [
+        19,
+        557
+      ],
+      [
+        19,
+        1106
+      ],
+      [
+        19,
+        1247
+      ],
+      [
+        19,
+        3774
+      ],
+      [
+        19,
+        4059
+      ],
+      [
+        19,
+        4067
+      ],
+      [
+        20,
+        327
+      ],
+      [
+        20,
+        408
+      ],
+      [
+        20,
+        412
+      ],
+      [
+        20,
+        1565
+      ],
+      [
+        20,
+        3127
+      ],
+      [
+        20,
+        3812
+      ],
+      [
+        20,
+        4588
+      ],
+      [
+        20,
+        4688
+      ],
+      [
+        20,
+        4825
+      ],
+      [
+        21,
+        1661
+      ],
+      [
+        21,
+        3415
+      ],
+      [
+        21,
+        4633
+      ],
+      [
+        22,
+        2950
+      ],
+      [
+        22,
+        3642
+      ],
+      [
+        23,
+        3639
+      ]
+    ],
+    "neurons_sha256": "01c4325f1c92b7f331b600ab9a9aa45d0b30f83336287e7b45a0c8e61be549ac",
+    "strength_ratio": 1.109008242364494
+  },
+  "setting": {
+    "method": "predicted-damage",
+    "neurons": 117
+  },
+  "split": "find",
+  "status": "secondary, added after validation, before held-out",
+  "strength_sha256": "58763dd683349fe9232dd7280d935f6d2ee8d2cc5c2de202c83b984e0a9bc0fb"
+}

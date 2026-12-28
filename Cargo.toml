@@ -19,8 +19,12 @@ clap = { version = "4.6", features = ["derive"] }
 hf-hub = { version = "1.0", features = ["blocking"] }
 indicatif = "0.18"
 num_cpus = "1.17"
+# The versions that candle-core uses, so only one of each is built.
+rand = "0.9"
+rand_chacha = "0.9"
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+# Saved results must read back as exactly the same numbers.
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
 sha2 = "0.11"
 tempfile = "3"
 thiserror = "2.0"

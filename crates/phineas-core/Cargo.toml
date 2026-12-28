@@ -13,6 +13,8 @@ publish.workspace = true
 candle-core.workspace = true
 candle-nn.workspace = true
 hf-hub.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
@@ -22,3 +24,9 @@ tokenizers.workspace = true
 
 [lints]
 workspace = true
+
+# Has tests of its own, for the measures and pass marks.
+[[example]]
+path = "examples/addition/main.rs"
+name = "addition"
+test = true

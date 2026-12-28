@@ -1,0 +1,337 @@
+{
+  "arrays_sha256": "651dff1f4ac3b90d7364272d4a3c32b0c01d20cfdfc1b4a03d786f964d542205",
+  "prompt_files": {
+    "find/copying.jsonl": {
+      "prompts": 200,
+      "sha256": "0110c3d03ba1389779b9b9bd429fe729bb43b0f86b80a8333999fc02b971bbcd"
+    },
+    "find/language.jsonl": {
+      "prompts": 100,
+      "sha256": "8d52b3ad6e480cecab851d00fae9a772318c86a79fa9c0ef2a0fc3629e67c3bd"
+    },
+    "find/sums.jsonl": {
+      "prompts": 200,
+      "sha256": "1f6f22e576d5a87ce8afee3d511cb15bbb618fe54ee9615731319dea8d26e829"
+    },
+    "find/text.jsonl": {
+      "prompts": 32,
+      "sha256": "ee415625ed407deed44ea18ac7f056291e9dd17a40a94165f13c422eef0494ab"
+    },
+    "held-out/copying.jsonl": {
+      "prompts": 300,
+      "sha256": "e6df318bd054806988a9f10d06ba720b94269f10f08700a07903367aec511183"
+    },
+    "held-out/language.jsonl": {
+      "prompts": 200,
+      "sha256": "c66a3c49ce4cc32a5b3d7052ccbe98a5dfbb8861014eefb13a101a2bd3730cf3"
+    },
+    "held-out/subtraction.jsonl": {
+      "prompts": 300,
+      "sha256": "71165fc206109bd472ae169177c4d165b2816425c03927ec82c568c0b2ab15cd"
+    },
+    "held-out/sums-in-words.jsonl": {
+      "prompts": 300,
+      "sha256": "b90f8080a923c838e3e54e0a24ed9d60ddd75ab621fadb5c040c75d4232fb934"
+    },
+    "held-out/sums.jsonl": {
+      "prompts": 300,
+      "sha256": "fafba0bd9f525cb65b693eb305bb7eae265451e816b22b40c364b8e46d9401af"
+    },
+    "held-out/text.jsonl": {
+      "prompts": 48,
+      "sha256": "5fc8a43bae986185c5286a1689ee9f49b89e143aa00c8269d647b82a65a7e354"
+    },
+    "validation/copying.jsonl": {
+      "prompts": 200,
+      "sha256": "6fa757f8ddc38449f7465372130b662d8ba560d67995ce3edf80172aa16dcd53"
+    },
+    "validation/language.jsonl": {
+      "prompts": 100,
+      "sha256": "67e6089e7c254e5fa92ed8ea4f2caf3b08d3d7c262584dcdbafca7402b2914ae"
+    },
+    "validation/subtraction.jsonl": {
+      "prompts": 200,
+      "sha256": "2fc30d4450e22930a61c883a19ff30aacb8d8a4d6038410fdf40a8b9c036a30c"
+    },
+    "validation/sums-in-words.jsonl": {
+      "prompts": 200,
+      "sha256": "17483003d929f4e1c6a4d7cf6d25f1634587fa3329a5808576be72eb93a24433"
+    },
+    "validation/sums.jsonl": {
+      "prompts": 200,
+      "sha256": "4142bccaec552c144b76cfea5217b4d19b7ec349095747930cdb198646e5c0bf"
+    },
+    "validation/text.jsonl": {
+      "prompts": 32,
+      "sha256": "2a4de274dc9a90110544e2da84fa781777c6a50f547e0c2b36287dec1fe67a13"
+    }
+  },
+  "rules_sha256": "6f83219e0b8e16c38f40408044822e86dd9c648e4eb6f6bad0fd9e2fd042dcf2",
+  "sets": [
+    {
+      "neurons_sha256": "a711d098e363c88e453a93defb7e806f2a426b5d5481e7f2d145c642b70dff40",
+      "per_layer": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        1,
+        12,
+        11,
+        8,
+        8,
+        3,
+        1,
+        11,
+        17,
+        37,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "setting": {
+        "method": "activation-contrast",
+        "neurons": 117
+      }
+    },
+    {
+      "neurons_sha256": "e5cdfbadf19a7c6b8607cd286c099be1d7aef36a6bd90f21e8e2cbe3aceb9f02",
+      "per_layer": [
+        0,
+        1,
+        0,
+        4,
+        7,
+        9,
+        14,
+        66,
+        66,
+        39,
+        50,
+        29,
+        16,
+        50,
+        86,
+        120,
+        19,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "setting": {
+        "method": "activation-contrast",
+        "neurons": 584
+      }
+    },
+    {
+      "neurons_sha256": "511972513a716619a2747bf51c5f7fc94fb4d5b7df033379c8d2e180af9f1f8f",
+      "per_layer": [
+        0,
+        2,
+        4,
+        11,
+        17,
+        25,
+        35,
+        109,
+        110,
+        81,
+        97,
+        65,
+        55,
+        94,
+        190,
+        222,
+        30,
+        12,
+        5,
+        1,
+        0,
+        0,
+        1,
+        1
+      ],
+      "setting": {
+        "method": "activation-contrast",
+        "neurons": 1167
+      }
+    },
+    {
+      "neurons_sha256": "71dfc48e72131caada5aaa5e34a2860b2ae9bf39633e9bb9aa1ea30e7a82b43e",
+      "per_layer": [
+        0,
+        2,
+        8,
+        25,
+        42,
+        64,
+        92,
+        205,
+        195,
+        162,
+        200,
+        145,
+        114,
+        191,
+        336,
+        383,
+        84,
+        37,
+        27,
+        11,
+        4,
+        0,
+        3,
+        5
+      ],
+      "setting": {
+        "method": "activation-contrast",
+        "neurons": 2335
+      }
+    },
+    {
+      "neurons_sha256": "16ba43a2ca8062fbd5bfc2954fd2f0ceba15b03cc160a0869b4aa0ca174849b1",
+      "per_layer": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        1,
+        5,
+        4,
+        3,
+        4,
+        14,
+        17,
+        18,
+        11,
+        12,
+        8,
+        9,
+        3,
+        2,
+        1
+      ],
+      "setting": {
+        "method": "predicted-damage",
+        "neurons": 117
+      }
+    },
+    {
+      "neurons_sha256": "824f8de12c94d2f64e5de3562d7b9945d30d7b1bed8750eed5cafcdeed7e1e6a",
+      "per_layer": [
+        0,
+        2,
+        1,
+        1,
+        2,
+        4,
+        5,
+        12,
+        8,
+        15,
+        20,
+        19,
+        25,
+        59,
+        100,
+        141,
+        58,
+        28,
+        33,
+        19,
+        14,
+        8,
+        7,
+        3
+      ],
+      "setting": {
+        "method": "predicted-damage",
+        "neurons": 584
+      }
+    },
+    {
+      "neurons_sha256": "b681cc8b8b06a8d169a2183143eb080b6b370cd98f2eb9d8f251d77184b959ce",
+      "per_layer": [
+        1,
+        2,
+        1,
+        4,
+        8,
+        10,
+        11,
+        28,
+        24,
+        35,
+        51,
+        42,
+        48,
+        124,
+        181,
+        279,
+        114,
+        55,
+        71,
+        32,
+        20,
+        11,
+        9,
+        6
+      ],
+      "setting": {
+        "method": "predicted-damage",
+        "neurons": 1167
+      }
+    },
+    {
+      "neurons_sha256": "3ab2516da26fbcaf1815eaf24a6d0ec1998492f8ef9a573b78b939ee7409006b",
+      "per_layer": [
+        2,
+        5,
+        6,
+        12,
+        19,
+        24,
+        37,
+        71,
+        77,
+        70,
+        116,
+        97,
+        116,
+        238,
+        328,
+        478,
+        232,
+        125,
+        131,
+        73,
+        35,
+        18,
+        12,
+        13
+      ],
+      "setting": {
+        "method": "predicted-damage",
+        "neurons": 2335
+      }
+    }
+  ],
+  "split": "find"
+}

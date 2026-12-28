@@ -1,0 +1,13 @@
+[project]
+name = "phineas-addition-prompts"
+version = "0.0.0"
+description = "Developer-only: seeded prompts for the two-digit addition experiment"
+requires-python = "==3.13.*"
+dependencies = [
+    "huggingface-hub",
+    "pyarrow",
+    "tokenizers==0.23.3",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,32 @@
+{
+  "minimum_accuracy": 0.7,
+  "split": "validation",
+  "tasks": {
+    "copying": {
+      "accuracy": 0.985,
+      "questions": 200,
+      "usable": true
+    },
+    "language": {
+      "accuracy": 0.96,
+      "questions": 100,
+      "usable": true
+    },
+    "subtraction": {
+      "accuracy": 0.915,
+      "questions": 200,
+      "usable": true
+    },
+    "sums": {
+      "accuracy": 0.975,
+      "questions": 200,
+      "usable": true
+    },
+    "sums-in-words": {
+      "accuracy": 0.985,
+      "questions": 200,
+      "usable": true
+    }
+  },
+  "text_loss": 2.297598858384949
+}

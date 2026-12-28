@@ -1,17 +1,21 @@
 //! The Qwen2 forward pass.
 //!
-//! It follows `modeling_qwen2.py` in Hugging Face Transformers, for one prompt
+//! It follows `modeling_qwen2.py` in Hugging Face Transformers, for one [`Input`]
 //! at a time and without a key-value cache. There are two deliberate differences,
 //! both of which only reduce rounding error:
 //!
 //! - RMSNorm adds up squares in f64.
 //! - Rotary angles are computed in f64 and rounded once.
+//!
+//! candle's fast softmax and rotary embedding cannot be differentiated, so
+//! [`Mode::Gradients`] uses the same formulas written with basic operations.
 
 use std::collections::HashMap;
 
-use candle_core::{D, DType, Device, Tensor};
+use candle_core::{D, DType, Device, Tensor, Var};
 
 use super::config::ModelConfig;
+use super::input::Input;
 
 type Result<T> = candle_core::Result<T>;
 
@@ -31,6 +35,15 @@ impl Weights {
         }
         Ok(tensor)
     }
+}
+
+/// Whether the forward pass must be differentiable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Mode {
+    /// Use candle's fast kernels.
+    Fast,
+    /// Use only operations that candle can differentiate.
+    Gradients,
 }
 
 struct Linear {
@@ -91,17 +104,18 @@ impl RmsNorm {
     }
 }
 
-/// Cosines and sines for the positions of one prompt, each `[tokens, head / 2]`.
+/// Cosines and sines for the position of each row, each `[tokens, head / 2]`.
 struct Rotary {
     cos: Tensor,
     sin: Tensor,
 }
 
 impl Rotary {
-    fn new(config: &ModelConfig, tokens: usize, device: &Device) -> Result<Self> {
+    fn new(config: &ModelConfig, positions: &[usize], device: &Device) -> Result<Self> {
         let half = config.head_size() / 2;
-        let angles: Vec<f64> = (0..tokens)
-            .flat_map(|position| {
+        let angles: Vec<f64> = positions
+            .iter()
+            .flat_map(|&position| {
                 (0..half).map(move |i| {
                     let exponent = i as f64 / half as f64;
                     position as f64 / config.rope_theta.powf(exponent)
@@ -110,7 +124,7 @@ impl Rotary {
             .collect();
         let table = |f: fn(f64) -> f64| {
             let values: Vec<f32> = angles.iter().map(|&angle| f(angle) as f32).collect();
-            Tensor::from_vec(values, (tokens, half), device)
+            Tensor::from_vec(values, (positions.len(), half), device)
         };
         Ok(Self {
             cos: table(f64::cos)?,
@@ -119,10 +133,32 @@ impl Rotary {
     }
 
     /// Rotate `[heads, tokens, head size]`.
-    fn apply(&self, x: &Tensor) -> Result<Tensor> {
-        candle_nn::rotary_emb::rope(&x.unsqueeze(0)?.contiguous()?, &self.cos, &self.sin)?
-            .squeeze(0)
+    fn apply(&self, x: &Tensor, mode: Mode) -> Result<Tensor> {
+        let rope = match mode {
+            Mode::Fast => candle_nn::rotary_emb::rope,
+            Mode::Gradients => candle_nn::rotary_emb::rope_slow,
+        };
+        rope(&x.unsqueeze(0)?.contiguous()?, &self.cos, &self.sin)?.squeeze(0)
     }
+}
+
+/// Softmax over the last dimension.
+fn softmax(x: &Tensor, mode: Mode) -> Result<Tensor> {
+    match mode {
+        Mode::Fast => candle_nn::ops::softmax_last_dim(x),
+        Mode::Gradients => {
+            // Subtracting a constant changes nothing, so no gradient goes through it.
+            let largest = x.max_keepdim(D::Minus1)?.detach();
+            let exp = x.broadcast_sub(&largest)?.exp()?;
+            exp.broadcast_div(&exp.sum_keepdim(D::Minus1)?)
+        }
+    }
+}
+
+/// Log of the softmax over the last dimension, differentiable.
+fn log_softmax(x: &Tensor) -> Result<Tensor> {
+    let x = x.broadcast_sub(&x.max_keepdim(D::Minus1)?.detach())?;
+    x.broadcast_sub(&x.exp()?.sum_keepdim(D::Minus1)?.log()?)
 }
 
 struct Attention {
@@ -155,12 +191,12 @@ impl Attention {
 
     /// `[tokens, hidden]` to `[tokens, hidden]`. `mask` is 0 where a token may
     /// look and minus infinity where it may not.
-    fn forward(&self, x: &Tensor, rotary: &Rotary, mask: &Tensor) -> Result<Tensor> {
+    fn forward(&self, x: &Tensor, rotary: &Rotary, mask: &Tensor, mode: Mode) -> Result<Tensor> {
         let tokens = x.dim(0)?;
         let split =
             |x: Tensor, heads: usize| x.reshape((tokens, heads, self.head_size))?.transpose(0, 1);
-        let query = rotary.apply(&split(self.query.forward(x)?, self.heads)?)?;
-        let key = rotary.apply(&split(self.key.forward(x)?, self.key_value_heads)?)?;
+        let query = rotary.apply(&split(self.query.forward(x)?, self.heads)?, mode)?;
+        let key = rotary.apply(&split(self.key.forward(x)?, self.key_value_heads)?, mode)?;
         let value = split(self.value.forward(x)?, self.key_value_heads)?;
 
         // Each key and value head serves several neighbouring query heads.
@@ -174,7 +210,7 @@ impl Attention {
 
         let scale = 1.0 / (self.head_size as f64).sqrt();
         let scores = (query.matmul(&key.transpose(1, 2)?)? * scale)?.broadcast_add(mask)?;
-        let mixed = candle_nn::ops::softmax_last_dim(&scores)?.matmul(&value)?;
+        let mixed = softmax(&scores, mode)?.matmul(&value)?;
         let joined = mixed
             .transpose(0, 1)?
             .reshape((tokens, self.heads * self.head_size))?;
@@ -258,24 +294,27 @@ impl Qwen2 {
         })
     }
 
-    /// Run every layer, passing the neurons of each one to `observe`, and return
-    /// the final hidden states, `[tokens, hidden]`.
+    /// Run every layer and return the final hidden states, `[tokens, hidden]`.
+    ///
+    /// The neurons of each layer go through `edit`, and the model carries on with
+    /// whatever it returns.
     pub(super) fn hidden_states<E: From<candle_core::Error>>(
         &self,
-        ids: &[u32],
-        mut observe: impl FnMut(usize, &Tensor) -> std::result::Result<(), E>,
+        input: &Input,
+        mode: Mode,
+        mut edit: impl FnMut(usize, Tensor) -> std::result::Result<Tensor, E>,
     ) -> std::result::Result<Tensor, E> {
         let device = self.embedding.device();
-        let tokens = ids.len();
-        let rotary = Rotary::new(&self.config, tokens, device)?;
-        let mask = causal_mask(tokens, device)?;
-        let mut x = self.embedding.embedding(&Tensor::new(ids, device)?)?;
+        let rotary = Rotary::new(&self.config, input.positions(), device)?;
+        let mask = attention_mask(input, device)?;
+        let mut x = self
+            .embedding
+            .embedding(&Tensor::new(input.ids(), device)?)?;
         for (i, layer) in self.layers.iter().enumerate() {
             let normed = layer.attention_norm.forward(&x)?;
-            x = (x + layer.attention.forward(&normed, &rotary, &mask)?)?;
+            x = (x + layer.attention.forward(&normed, &rotary, &mask, mode)?)?;
             let neurons = layer.mlp.neurons(&layer.mlp_norm.forward(&x)?)?;
-            // An ablation will replace values in `neurons` here.
-            observe(i, &neurons)?;
+            let neurons = edit(i, neurons)?;
             x = (x + layer.mlp.down.forward(&neurons)?)?;
         }
         Ok(self.norm.forward(&x)?)
@@ -285,16 +324,63 @@ impl Qwen2 {
     pub(super) fn logits(&self, hidden: &Tensor) -> Result<Tensor> {
         hidden.matmul(&self.embedding.t()?)
     }
+
+    /// The length of each neuron's `down_proj` column, layer by layer: how much the
+    /// neuron writes to the hidden state for each unit of its value.
+    pub(super) fn output_lengths(&self) -> Result<Vec<f32>> {
+        let mut lengths = Vec::with_capacity(self.config.layers * self.config.neurons_per_layer);
+        for layer in &self.layers {
+            // `weight` is `[neurons, hidden]`.
+            let weight = layer.mlp.down.weight.to_dtype(DType::F64)?;
+            let layer = weight.sqr()?.sum(1)?.sqrt()?.to_dtype(DType::F32)?;
+            lengths.extend(layer.to_vec1::<f32>()?);
+        }
+        Ok(lengths)
+    }
+
+    /// The neurons of every layer and the gradient, with respect to each of them,
+    /// of the summed log-probability of `tokens` at `rows`. Each pair of tensors is
+    /// `[tokens, neurons]`.
+    pub(super) fn gradients(
+        &self,
+        input: &Input,
+        rows: &Tensor,
+        tokens: &Tensor,
+    ) -> Result<Vec<(Tensor, Tensor)>> {
+        // Adding a variable that is 0 leaves the neurons unchanged, and its gradient
+        // is theirs. candle keeps gradients only for variables.
+        let mut layers = Vec::with_capacity(self.layers.len());
+        let hidden = self.hidden_states(input, Mode::Gradients, |_, neurons| {
+            let shift = Var::zeros(neurons.shape(), neurons.dtype(), neurons.device())?;
+            let shifted = (&neurons + shift.as_tensor())?;
+            layers.push((neurons.detach(), shift));
+            Ok::<_, candle_core::Error>(shifted)
+        })?;
+        let log_probabilities = log_softmax(&self.logits(&hidden.index_select(rows, 0)?)?)?;
+        let total = log_probabilities
+            .gather(&tokens.unsqueeze(1)?, 1)?
+            .sum_all()?;
+        let mut gradients = total.backward()?;
+        layers
+            .into_iter()
+            .map(|(neurons, shift)| match gradients.remove(&shift) {
+                Some(gradient) => Ok((neurons, gradient)),
+                None => candle_core::bail!("a layer has no gradient"),
+            })
+            .collect()
+    }
 }
 
-/// `[tokens, tokens]`: 0 on and below the diagonal, minus infinity above it.
-fn causal_mask(tokens: usize, device: &Device) -> Result<Tensor> {
+/// `[tokens, tokens]`: 0 where the row's token may look at the column's token, and
+/// minus infinity where it may not.
+fn attention_mask(input: &Input, device: &Device) -> Result<Tensor> {
+    let tokens = input.ids().len();
     let values: Vec<f32> = (0..tokens * tokens)
         .map(|i| {
-            if i % tokens > i / tokens {
-                f32::NEG_INFINITY
-            } else {
+            if input.may_attend(i / tokens, i % tokens) {
                 0.0
+            } else {
+                f32::NEG_INFINITY
             }
         })
         .collect();
@@ -335,10 +421,10 @@ mod tests {
     }
 
     #[test]
-    fn causal_mask_hides_only_later_tokens() {
+    fn mask_hides_only_later_tokens() {
         let inf = f32::NEG_INFINITY;
         assert_eq!(
-            causal_mask(3, &Device::Cpu)
+            attention_mask(&Input::single(&[0; 3]), &Device::Cpu)
                 .unwrap()
                 .to_vec2::<f32>()
                 .unwrap(),

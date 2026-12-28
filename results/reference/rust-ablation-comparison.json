@@ -1,0 +1,237 @@
+{
+  "ablation": [
+    {
+      "case": "large-mean",
+      "logits": {
+        "max": 0.00015687942504882812,
+        "mean": 5.171990783973153e-6
+      },
+      "logits_share_of_limit": 0.279786498345373,
+      "matches": true,
+      "must_match": true,
+      "neurons": 2335,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.35461484529977527
+    },
+    {
+      "case": "large-zero",
+      "logits": {
+        "max": 0.00015687942504882812,
+        "mean": 5.494033387080229e-6
+      },
+      "logits_share_of_limit": 0.29720786972920593,
+      "matches": true,
+      "must_match": true,
+      "neurons": 2335,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.3323110521109684
+    },
+    {
+      "case": "one-layer-mean",
+      "logits": {
+        "max": 0.00019502639770507812,
+        "mean": 5.17700878247337e-6
+      },
+      "logits_share_of_limit": 0.28005795440315034,
+      "matches": true,
+      "must_match": true,
+      "neurons": 584,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.40583338860111773
+    },
+    {
+      "case": "one-layer-zero",
+      "logits": {
+        "max": 0.00017309188842773438,
+        "mean": 5.140050659149824e-6
+      },
+      "logits_share_of_limit": 0.2780586500072195,
+      "matches": true,
+      "must_match": true,
+      "neurons": 584,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.40583338860111773
+    },
+    {
+      "case": "outliers-mean",
+      "logits": {
+        "max": 0.00015687942504882812,
+        "mean": 5.116410168640313e-6
+      },
+      "logits_share_of_limit": 0.2767797826744858,
+      "matches": true,
+      "must_match": true,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.4094345315296922
+    },
+    {
+      "case": "outliers-zero",
+      "logits": {
+        "max": 0.00015687942504882812,
+        "mean": 5.1897611288330275e-6
+      },
+      "logits_share_of_limit": 0.28074781145871824,
+      "matches": true,
+      "must_match": true,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.3221634140822819
+    },
+    {
+      "case": "small-mean",
+      "logits": {
+        "max": 0.00015687942504882812,
+        "mean": 5.0429348453296725e-6
+      },
+      "logits_share_of_limit": 0.27280502628327546,
+      "matches": true,
+      "must_match": true,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.6886723082633317
+    },
+    {
+      "case": "small-zero",
+      "logits": {
+        "max": 0.00015687942504882812,
+        "mean": 5.053577295213342e-6
+      },
+      "logits_share_of_limit": 0.2733807453653734,
+      "matches": true,
+      "must_match": true,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.2828004498052478
+    },
+    {
+      "case": "wrong-one-neuron-off-by-one",
+      "logits": {
+        "max": 3.0847949981689453,
+        "mean": 0.01536880832237196
+      },
+      "logits_share_of_limit": 4272.261576163001,
+      "matches": false,
+      "must_match": false,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 6
+      },
+      "worst_layer_share_of_limit": 7208.201887118421
+    },
+    {
+      "case": "wrong-position-0-ablated-too",
+      "logits": {
+        "max": 0.8778467178344727,
+        "mean": 0.0031247835966566762
+      },
+      "logits_share_of_limit": 1215.7666245540324,
+      "matches": false,
+      "must_match": false,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 2
+      },
+      "worst_layer_share_of_limit": 668.4569547723926
+    }
+  ],
+  "ablation_reference_sha256": "d48035d1b7b6447f27aa2f93fe4f08a33e16aee2ba9b372763dc396d8c06dc18",
+  "cargo_lock_sha256": "ffe6bb2cfd04c8c5db9b7e6ee5fe87c245f3e57bac766ce02828639fd331eb23",
+  "gradients": {
+    "difference": {
+      "max": 0.000015949830412864685,
+      "mean": 3.489177314065669e-8
+    },
+    "limit": {
+      "max": 0.000032110598447016026,
+      "mean": 1.4078780790779585e-7
+    },
+    "share_of_limit": 0.49671545172795967
+  },
+  "model": "Qwen/Qwen2.5-0.5B",
+  "packing": [
+    {
+      "ablation": null,
+      "correct_one_at_a_time": 489,
+      "logits": {
+        "max": 0.00005340576171875,
+        "mean": 3.3391199755205806e-6
+      },
+      "logits_share_of_limit": 0.18063463848408134,
+      "marks_that_differ": 0,
+      "matches": true,
+      "questions": 500,
+      "runs": 22,
+      "worst_layer_share_of_limit": 0.3219255184589212
+    },
+    {
+      "ablation": "large-mean",
+      "correct_one_at_a_time": 484,
+      "logits": {
+        "max": 0.00005793571472167969,
+        "mean": 3.3255310662490645e-6
+      },
+      "logits_share_of_limit": 0.17989952631930486,
+      "marks_that_differ": 0,
+      "matches": true,
+      "questions": 500,
+      "runs": 22,
+      "worst_layer_share_of_limit": 0.5592061038531317
+    },
+    {
+      "ablation": "large-zero",
+      "correct_one_at_a_time": 481,
+      "logits": {
+        "max": 0.000049114227294921875,
+        "mean": 3.4378255063767094e-6
+      },
+      "logits_share_of_limit": 0.18597426030458705,
+      "marks_that_differ": 0,
+      "matches": true,
+      "questions": 500,
+      "runs": 22,
+      "worst_layer_share_of_limit": 0.5375127636174499
+    }
+  ],
+  "passed": true,
+  "phineas_core_version": "0.1.0",
+  "rayon_num_threads": "8",
+  "reference_sha256": "17d432cf210c28bc5ec481085dfb22e3237ad738b18969a5e7c5223a2b2f58ea",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987"
+}

@@ -7,10 +7,12 @@ It is named after Phineas Gage, who survived an iron rod through his skull in
 1848 and became a famous early case linking brain injury to behaviour.
 
 > **Status: early experiment.** There are no findings about neurons yet. phineas
-> can run the model and record its neurons. On test prompts of up to 270 tokens it
-> matches the official Hugging Face implementation within
-> [limits fixed in advance](docs/METHODS.md#correctness). Choosing neurons and
-> switching them off are not implemented.
+> can run the model, record its neurons and switch them off. On test prompts of up to
+> 270 tokens it matches the official Hugging Face implementation within
+> [limits fixed in advance](docs/METHODS.md#correctness), with and without neurons
+> switched off. The first experiment, on
+> [two-digit addition](docs/METHODS.md#first-experiment-two-digit-addition), has no
+> result yet.
 
 ## The idea
 
