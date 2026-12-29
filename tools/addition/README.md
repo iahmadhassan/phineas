@@ -72,10 +72,18 @@ For other steps on Linux, keep a mistake from using all memory by putting this i
 
     systemd-run --user --scope -q -p MemoryMax=9G -p MemorySwapMax=0
 
+## 5. The figure
+
+    python3 tools/addition/plot_held_out.py
+
+This draws `results/addition/held-out.json` for the main README, in a light and a dark
+version. It needs only Python and works out nothing new.
+
 ## Files
 
 | File | What it holds | In git |
 | --- | --- | --- |
 | `results/addition/*.json` | Prompt hashes, baselines, chosen sets, analysis | Yes |
 | `results/addition/prompts/` | Every question, but not the ordinary text | Yes |
+| `docs/images/` | The figure in the main README | Yes |
 | `results/raw/addition/` | Ordinary text, neuron scores, the result of every condition | No |
