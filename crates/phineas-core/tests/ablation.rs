@@ -315,7 +315,8 @@ fn text_loss_is_the_mean_surprise_of_later_tokens() {
         .unwrap();
     let logits = model.run_with_logits(&ids, |_| Ok(())).unwrap();
     let mut want = 0.0;
-    for (row, &next) in logits.chunks_exact(VOCABULARY).zip(&ids[1..]) {
+    let (rows, _) = logits.as_chunks::<VOCABULARY>();
+    for (row, &next) in rows.iter().zip(&ids[1..]) {
         let total: f64 = row.iter().map(|&v| f64::from(v).exp()).sum();
         want += total.ln() - f64::from(row[next as usize]);
     }

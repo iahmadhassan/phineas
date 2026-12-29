@@ -1,7 +1,8 @@
 # Methods
 
-**Status: the first experiment has been run on its validation set only, so there is
-no final result yet.** The model can be scanned, and matches
+**Status: the first experiment is finished, and all five pass marks were met on the
+held-out set.** The [README](../README.md#first-result-two-digit-addition) gives the
+result with its limits. The model can be scanned, and matches
 Hugging Face on prompts of up to 270 tokens. The first experiment is defined
 [below](#first-experiment-two-digit-addition), with its pass marks. "Open" means
 undecided. A "proposed default" is what we use first, and an experiment has to
@@ -373,6 +374,21 @@ Added after its section was frozen. They explain it and change nothing in it.
 - Two values that differ by less than 1e-9 are a tie.
 - 578 probed pairs are left out, not 200: the baseline check used three sets of 200
   pairs, some of them repeated.
+
+### Correction, 2026-12-29: some nouns are in more than one split
+
+The frozen section says that no noun appears in more than one split. That is wrong for
+the answers to the language questions of the form "X is a kind of Y". The audit after the
+held-out run found it.
+
+- Nine categories (Y) are answers in more than one split. Bird, fruit, hat, insect and
+  vegetable are in all three. Dog and fish are in find and held-out. Flower and tree are
+  in validation and held-out.
+- This touches 41 of the 200 held-out language questions.
+- The things asked about (X) never repeat, and no whole question does.
+
+Language is a control, so this does not touch the sums. The prompts, the pass marks and
+the results are unchanged.
 
 ### Limits found on the validation set, before the held-out run
 

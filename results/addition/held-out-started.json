@@ -1,0 +1,27 @@
+{
+  "commit": "da19b5829c70efa97d12c96db32e5299601de8cc",
+  "header": {
+    "formats": true,
+    "map_sha256": "651dff1f4ac3b90d7364272d4a3c32b0c01d20cfdfc1b4a03d786f964d542205",
+    "model": "Qwen/Qwen2.5-0.5B",
+    "phineas_core_version": "0.1.0",
+    "program_sha256": "a23aec4a87fe457bc3c7e8673fcae6379d299242718d2fd595463fff3b4ab453",
+    "prompt_files_sha256": {
+      "held-out/copying.jsonl": "e6df318bd054806988a9f10d06ba720b94269f10f08700a07903367aec511183",
+      "held-out/language.jsonl": "c66a3c49ce4cc32a5b3d7052ccbe98a5dfbb8861014eefb13a101a2bd3730cf3",
+      "held-out/subtraction.jsonl": "71165fc206109bd472ae169177c4d165b2816425c03927ec82c568c0b2ab15cd",
+      "held-out/sums-in-words.jsonl": "b90f8080a923c838e3e54e0a24ed9d60ddd75ab621fadb5c040c75d4232fb934",
+      "held-out/sums.jsonl": "fafba0bd9f525cb65b693eb305bb7eae265451e816b22b40c364b8e46d9401af",
+      "held-out/text.jsonl": "5fc8a43bae986185c5286a1689ee9f49b89e143aa00c8269d647b82a65a7e354"
+    },
+    "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "rules_sha256": "6f83219e0b8e16c38f40408044822e86dd9c648e4eb6f6bad0fd9e2fd042dcf2",
+    "secondary_sha256": "dfe052a0c376b9a54877e6fbd81a0c10c125b58061f72b49df55ef9bd3f916b2",
+    "split": "held-out",
+    "weights_sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342"
+  },
+  "setting": {
+    "method": "predicted-damage",
+    "neurons": 117
+  }
+}

@@ -21,7 +21,13 @@ Nothing has been released yet.
 - Marking of questions with one right answer, with several packed into one run.
 - Bootstrap intervals and comparison with random controls.
 - The first experiment, on two-digit addition, as a developer example, with its pass
-  marks fixed in advance in `docs/METHODS.md`. **It has no result yet.**
+  marks fixed in advance in `docs/METHODS.md`.
+- The result of that experiment on held-out questions. Switching off 117 of 116,736 MLP
+  neurons took two-digit sums from 95.7% to 0%. Copying went from 99.3% to 100%,
+  language stayed at 98.5%, and text loss rose by 0.013 per token. All five pass marks
+  were met. Its limits: subtraction fell from 92.0% to 11.3%, a different group of 117
+  neurons took sums to 21.7%, the frozen random controls were weak where the answer is
+  written, and it covers one model and two-digit numbers only.
 - Stub commands `map` and `ablate`. Each one exits with a "not implemented yet"
   error.
 - Developer scripts in `tools/reference/` that save reference outputs from the
