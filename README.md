@@ -1,3 +1,10 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <img src="docs/images/logo-light.svg" width="140" alt="phineas logo: a ring with an iron rod through it">
+</picture>
+
 # phineas
 
 **Find the neurons a language model depends on, then switch them off to check.**
@@ -13,6 +20,8 @@
 [Methods](docs/METHODS.md) ·
 [Design](docs/DESIGN.md)
 
+</div>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/held-out-dark.svg">
   <img src="docs/images/held-out-light.svg" width="860" alt="Accuracy on held-out questions with 117 of 116,736 neurons switched off. The chosen group takes two-digit sums from 95.7% to 0% and subtraction from 92.0% to 11.3%. A different group takes them to 21.7% and 26.7%. Copying and language stay above 98% with both. No random group of the 200 takes sums below 74.7%.">
@@ -27,7 +36,9 @@ each claim by switching the neurons off, on questions that were not used to choo
 and compares the damage with random groups of the same size.
 
 It is named after Phineas Gage, who survived an iron rod through his skull in 1848 and
-became a famous early case linking brain injury to behaviour.
+became a famous early case linking brain injury to behaviour. The logo is Φ (phi) for
+Phineas, a head with an iron rod through it, and ∅, for a neuron set to zero. In code:
+`(/)`.
 
 > **Status: early experiment.** One model, one finished experiment, no release yet.
 > [What works today](#status-and-roadmap) is listed below.
