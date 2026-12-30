@@ -101,6 +101,8 @@ fn usage_errors_exit_with_code_2() {
         vec!["scan"],
         with(&["--no-such-flag"]),
         with(&["--threads", "0"]),
+        with(&["--device", "gpu"]),
+        with(&["--device"]),
         with(&["--model", "a/b"]),
         with(&["--revision", COMMIT]),
         with(&["--model", "a/b", "--revision", COMMIT, "--model-dir", "d"]),
@@ -119,6 +121,8 @@ fn scan_writes_results_and_warns_about_undefined_means() {
     assert!(stderr(&output).contains("1 prompt(s) have only one token"));
     let (_, manifest) = read(dir.path());
     assert_eq!(manifest["settings"]["threads"], 2);
+    // The CPU is the default, and a scan says where it ran.
+    assert_eq!(manifest["settings"]["device"], "cpu");
     assert_eq!(manifest["tool"]["version"], env!("CARGO_PKG_VERSION"));
     let rows: Vec<_> = manifest["prompts"]
         .as_array()
@@ -230,6 +234,44 @@ fn scan_reports_problems_clearly() {
         assert!(message.contains(expected), "{message}");
         assert!(!Path::new(&out).join("scan.json").exists());
     }
+}
+
+/// Asking for a GPU that cannot be used is an error, never a scan on the CPU. In a build
+/// with GPU support, `CUDA_VISIBLE_DEVICES` hides the GPU.
+#[test]
+fn a_missing_gpu_is_a_clear_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out");
+    let (prompts, model, out_text) = (fixture("prompts.jsonl"), fixture(""), text(&out));
+    let args = scan_args(&prompts, &model, &out_text, &["--device", "cuda"]);
+    let output = command(&args)
+        .env("CUDA_VISIBLE_DEVICES", "")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let message = stderr(&output);
+    let expected = if cfg!(feature = "cuda") {
+        "no NVIDIA GPU found"
+    } else {
+        "this build has no GPU support"
+    };
+    assert!(message.contains(expected), "{message}");
+    assert!(message.contains("--device cpu"), "{message}");
+    assert!(!out.join("scan.json").exists());
+}
+
+#[cfg(feature = "cuda")]
+#[test]
+fn scan_on_a_gpu_is_repeatable_and_recorded() {
+    let (a, b) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    for dir in [&a, &b] {
+        let output = scan_tiny(dir.path(), &["--device", "cuda", "--threads", "2"]);
+        assert!(output.status.success(), "{}", stderr(&output));
+    }
+    let (_, manifest) = read(a.path());
+    assert_eq!(manifest["settings"]["device"], "cuda");
+    assert!(manifest["settings"]["gpu"]["driver"].is_string());
+    assert_eq!(read(a.path()), read(b.path()));
 }
 
 /// Port 9 on this computer has nothing listening, so the connection is refused.

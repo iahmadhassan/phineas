@@ -22,6 +22,10 @@ Nothing has been released yet.
 - Bootstrap intervals and comparison with random controls.
 - The first experiment, on two-digit addition, as a developer example, with its pass
   marks fixed in advance in `docs/METHODS.md`.
+- Optional support for NVIDIA GPUs: a build with `--features cuda` can use
+  `--device cuda`. The CPU stays the default. Saved results name the device, and an
+  experiment cannot mix devices. See `docs/GPU.md`.
+- Gradient runs need about half the memory they did.
 - The result of that experiment on held-out questions. Switching off 117 of 116,736 MLP
   neurons took two-digit sums from 95.7% to 0%. Copying went from 99.3% to 100%,
   language stayed at 98.5%, and text loss rose by 0.013 per token. All five pass marks

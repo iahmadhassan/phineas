@@ -1,0 +1,242 @@
+{
+  "ablation": [
+    {
+      "case": "large-mean",
+      "logits": {
+        "max": 0.0001938343048095703,
+        "mean": 5.000791351949709e-6
+      },
+      "logits_share_of_limit": 0.27052521161744897,
+      "matches": true,
+      "must_match": true,
+      "neurons": 2335,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.44124622722831897
+    },
+    {
+      "case": "large-zero",
+      "logits": {
+        "max": 0.0001938343048095703,
+        "mean": 5.035663456063063e-6
+      },
+      "logits_share_of_limit": 0.27241166971595226,
+      "matches": true,
+      "must_match": true,
+      "neurons": 2335,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.4711079487504492
+    },
+    {
+      "case": "one-layer-mean",
+      "logits": {
+        "max": 0.0001938343048095703,
+        "mean": 4.892634635665261e-6
+      },
+      "logits_share_of_limit": 0.26844923344071153,
+      "matches": true,
+      "must_match": true,
+      "neurons": 584,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.3676883605682502
+    },
+    {
+      "case": "one-layer-zero",
+      "logits": {
+        "max": 0.0001938343048095703,
+        "mean": 4.928833402041379e-6
+      },
+      "logits_share_of_limit": 0.26844923344071153,
+      "matches": true,
+      "must_match": true,
+      "neurons": 584,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.3799870485226669
+    },
+    {
+      "case": "outliers-mean",
+      "logits": {
+        "max": 0.0001938343048095703,
+        "mean": 5.139600126196468e-6
+      },
+      "logits_share_of_limit": 0.2780342777601151,
+      "matches": true,
+      "must_match": true,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.39483029260558355
+    },
+    {
+      "case": "outliers-zero",
+      "logits": {
+        "max": 0.0001938343048095703,
+        "mean": 4.971710738279713e-6
+      },
+      "logits_share_of_limit": 0.26895205276850526,
+      "matches": true,
+      "must_match": true,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.38465206809158353
+    },
+    {
+      "case": "small-mean",
+      "logits": {
+        "max": 0.0001938343048095703,
+        "mean": 4.9790248254714135e-6
+      },
+      "logits_share_of_limit": 0.26934771914329847,
+      "matches": true,
+      "must_match": true,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.3613269702470002
+    },
+    {
+      "case": "small-zero",
+      "logits": {
+        "max": 0.0001938343048095703,
+        "mean": 4.927920824375856e-6
+      },
+      "logits_share_of_limit": 0.26844923344071153,
+      "matches": true,
+      "must_match": true,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 0
+      },
+      "worst_layer_share_of_limit": 0.34891064094278473
+    },
+    {
+      "case": "wrong-one-neuron-off-by-one",
+      "logits": {
+        "max": 3.0847725868225098,
+        "mean": 0.015368877086381844
+      },
+      "logits_share_of_limit": 4272.230537752247,
+      "matches": false,
+      "must_match": false,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 6
+      },
+      "worst_layer_share_of_limit": 7208.165640773439
+    },
+    {
+      "case": "wrong-position-0-ablated-too",
+      "logits": {
+        "max": 0.8778176307678223,
+        "mean": 0.0031246525701427146
+      },
+      "logits_share_of_limit": 1215.7263406592235,
+      "matches": false,
+      "must_match": false,
+      "neurons": 117,
+      "top_token": {
+        "positions": 659,
+        "ties": 0,
+        "wrong": 2
+      },
+      "worst_layer_share_of_limit": 668.45842356799
+    }
+  ],
+  "ablation_reference_sha256": "d48035d1b7b6447f27aa2f93fe4f08a33e16aee2ba9b372763dc396d8c06dc18",
+  "cargo_lock_sha256": "c2946ace83bfe12de1a3dd56b8ca4e64f60b3834477188cc6c3444caa94fb782",
+  "device": "cuda",
+  "gpu": {
+    "driver": "620.85.02",
+    "name": "NVIDIA GeForce RTX 3070 Laptop GPU"
+  },
+  "gradients": {
+    "difference": {
+      "max": 7.878057658672333e-6,
+      "mean": 3.249330883518057e-8
+    },
+    "limit": {
+      "max": 0.000032110598447016026,
+      "mean": 1.4078780790779583e-7
+    },
+    "share_of_limit": 0.24534135268987567
+  },
+  "model": "Qwen/Qwen2.5-0.5B",
+  "packing": [
+    {
+      "ablation": null,
+      "correct_one_at_a_time": 489,
+      "logits": {
+        "max": 0.00010585784912109375,
+        "mean": 3.406792909825324e-6
+      },
+      "logits_share_of_limit": 0.18429550605185674,
+      "marks_that_differ": 0,
+      "matches": true,
+      "questions": 500,
+      "runs": 22,
+      "worst_layer_share_of_limit": 0.548856621634882
+    },
+    {
+      "ablation": "large-mean",
+      "correct_one_at_a_time": 484,
+      "logits": {
+        "max": 0.000064849853515625,
+        "mean": 3.619336362300052e-6
+      },
+      "logits_share_of_limit": 0.1957933587739487,
+      "marks_that_differ": 0,
+      "matches": true,
+      "questions": 500,
+      "runs": 22,
+      "worst_layer_share_of_limit": 0.2937591194887307
+    },
+    {
+      "ablation": "large-zero",
+      "correct_one_at_a_time": 481,
+      "logits": {
+        "max": 0.00006103515625,
+        "mean": 3.846634842648143e-6
+      },
+      "logits_share_of_limit": 0.20808940657296723,
+      "marks_that_differ": 0,
+      "matches": true,
+      "questions": 500,
+      "runs": 22,
+      "worst_layer_share_of_limit": 0.5720614165853876
+    }
+  ],
+  "passed": true,
+  "phineas_core_version": "0.1.0",
+  "rayon_num_threads": "8",
+  "reference_sha256": "17d432cf210c28bc5ec481085dfb22e3237ad738b18969a5e7c5223a2b2f58ea",
+  "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987"
+}

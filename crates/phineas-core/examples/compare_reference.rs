@@ -7,6 +7,8 @@
 //! cargo run --release -p phineas-core --example compare_reference
 //! ```
 //!
+//! `--device cuda` checks the GPU instead, in a build with `--features cuda`.
+//!
 //! The run passes only if token ids are identical and every limit holds against
 //! Hugging Face's eager f32 run. The comparison with f64 is information only. The
 //! limits are explained in `docs/METHODS.md`. They are frozen.
@@ -20,17 +22,18 @@ use candle_core::DType;
 use phineas_core::model::{HubModel, Model, ModelFiles};
 use phineas_core::recording::PromptFile;
 use reference_support::{
-    AnyResult, Difference, REFERENCE_SHA256, approved_reference, load, number, sha256, top, wide,
+    AnyResult, Difference, REFERENCE_SHA256, approved_reference, device, device_and_output, load,
+    number, sha256, top, wide,
 };
 use serde_json::json;
 
 const RAW: &str = "results/raw/reference";
 const PROMPTS: &str = "tools/reference/prompts.jsonl";
-const OUTPUT: &str = "results/reference/rust-comparison.json";
 
 fn main() -> AnyResult<ExitCode> {
+    let (device, output) = device_and_output("rust-comparison")?;
     // If this run stops early, an older PASS must not be left behind.
-    match std::fs::remove_file(OUTPUT) {
+    match std::fs::remove_file(&output) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
         _ => {}
     }
@@ -45,7 +48,7 @@ fn main() -> AnyResult<ExitCode> {
     if metadata["revision"] != hub.revision() {
         return Err("the reference is for a different commit of the model".into());
     }
-    let model = Model::load(&ModelFiles::from_hub(&hub, None)?)?;
+    let model = Model::load_on(&ModelFiles::from_hub(&hub, None)?, device)?;
     if metadata["model_files_sha256"]["model.safetensors"] != model.weights_sha256() {
         return Err("the weights are not the ones the reference was made with".into());
     }
@@ -169,7 +172,7 @@ fn main() -> AnyResult<ExitCode> {
     println!("largest share of any limit: {worst:.3}");
     println!("{}", if passed { "PASS" } else { "FAIL" });
 
-    let summary = json!({
+    let mut summary = json!({
         "passed": passed,
         "compared_with": "eager-f32",
         "reference_sha256": REFERENCE_SHA256,
@@ -191,8 +194,9 @@ fn main() -> AnyResult<ExitCode> {
         },
         "layers": rows,
     });
-    std::fs::write(OUTPUT, serde_json::to_string_pretty(&summary)? + "\n")?;
-    println!("wrote {OUTPUT}");
+    device::record(&mut summary, model.device());
+    std::fs::write(&output, serde_json::to_string_pretty(&summary)? + "\n")?;
+    println!("wrote {output}");
     Ok(if passed {
         ExitCode::SUCCESS
     } else {

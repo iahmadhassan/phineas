@@ -7,13 +7,17 @@ use std::path::{Path, PathBuf};
 
 use candle_core::{Device, Tensor};
 use phineas_core::ablation::NeuronSet;
+use phineas_core::model::{DeviceKind, Model};
 use phineas_core::scoring::answer_strength;
 use serde_json::{Value, json};
 
 use super::conditions::{Extra, NeuronMap, Phase, Setting, Which, fingerprint};
 use super::data::Prompts;
 use super::runs::{HELD_OUT_DRAWS, WORKERS, load_map, map_sha256, need_threads};
-use super::{AnyResult, RAW, SUMMARIES, load_model, sha256, write_json};
+use super::{
+    AnyResult, RAW, SUMMARIES, load_model, same_device, same_experiment, sha256, with_device,
+    write_json,
+};
 
 fn strength_file() -> PathBuf {
     Path::new(RAW).join("strength.safetensors")
@@ -29,13 +33,14 @@ fn chosen_setting() -> AnyResult<Setting> {
 }
 
 /// Measure strength on the find set, and fix both checks before the held-out run.
-pub fn secondary() -> AnyResult<()> {
+pub fn secondary(device: DeviceKind) -> AnyResult<()> {
     need_threads(WORKERS)?;
     if super::runs::Mode::Real.started_file().exists() {
         return Err("the held-out run has started, so these checks are fixed".into());
     }
     let setting = chosen_setting()?;
-    let model = load_model()?;
+    let model = load_model(device)?;
+    same_experiment(&model)?;
     let mut map = load_map(&model)?;
     let prompts = Prompts::load(&model, "find", false)?;
     let sums = &prompts.tasks[0];
@@ -49,7 +54,10 @@ pub fn secondary() -> AnyResult<()> {
         strength,
         other_group,
     });
-    write_json(&summary_file(), &describe(&map, setting)?)
+    write_json(
+        &summary_file(),
+        &with_device(describe(&map, setting)?, &model),
+    )
 }
 
 /// Everything that fixes the two checks.
@@ -90,8 +98,15 @@ fn describe(map: &NeuronMap, setting: Setting) -> AnyResult<Value> {
 }
 
 /// Add both checks to `map`, if they are exactly the ones that were fixed.
-pub fn load(map: &mut NeuronMap, setting: Setting) -> AnyResult<()> {
-    let recorded: Value = serde_json::from_slice(&std::fs::read(summary_file())?)?;
+pub fn load(map: &mut NeuronMap, setting: Setting, model: &Model) -> AnyResult<()> {
+    let mut recorded: Value = serde_json::from_slice(&std::fs::read(summary_file())?)?;
+    let now = with_device(json!({}), model);
+    same_device("secondary.json", &recorded, &now)?;
+    // Older files do not have these, and they do not define the checks.
+    if let Some(recorded) = recorded.as_object_mut() {
+        recorded.remove("device");
+        recorded.remove("gpu");
+    }
     let arrays = candle_core::safetensors::load(strength_file(), &Device::Cpu)?;
     let strength = arrays.get("strength_on_sums").ok_or("no strengths")?;
     let strength = strength.to_vec1::<f64>()?;

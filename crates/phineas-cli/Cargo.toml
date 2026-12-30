@@ -22,5 +22,9 @@ phineas-core.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 
+[features]
+# NVIDIA GPUs. See docs/GPU.md.
+cuda = ["phineas-core/cuda"]
+
 [lints]
 workspace = true

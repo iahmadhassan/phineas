@@ -1,10 +1,15 @@
 //! Core library for phineas: finding what neurons inside an open-source LLM do,
 //! and testing it by switching them off.
 //!
-//! **Status: early experiment.** This crate can load Qwen2 models, run them on
-//! the CPU, record their MLP neurons, score neurons for a task and switch them off.
+//! **Status: early experiment.** This crate can load Qwen2 models, run them, record
+//! their MLP neurons, score neurons for a task and switch them off.
 //!
 //! This crate never depends on the command-line tool or on any user interface.
+//!
+//! # Devices
+//!
+//! Models run on the CPU unless you ask for an NVIDIA GPU, which needs the `cuda`
+//! feature. See `docs/GPU.md`.
 //!
 //! # Threads
 //!

@@ -114,9 +114,47 @@ pub enum Error {
         path: PathBuf,
     },
 
+    /// A GPU was asked for, and this build cannot use one.
+    #[error(
+        "this build has no GPU support. Build it again with `--features cuda`, or use \
+         `--device cpu`"
+    )]
+    NoGpuSupport,
+
+    /// A GPU was asked for, and there is none that can be used.
+    #[error(
+        "no NVIDIA GPU found that can be used: {reason}. Check that `nvidia-smi` lists one, or \
+         use `--device cpu`"
+    )]
+    NoGpu {
+        /// What CUDA reported.
+        reason: String,
+    },
+
+    /// The GPU's memory is full.
+    #[error(
+        "not enough GPU memory. Close other programs that use the GPU (`nvidia-smi` lists \
+         them), use shorter prompts, or use `--device cpu`"
+    )]
+    GpuMemory,
+
     /// A tensor operation failed.
     #[error("tensor operation failed: {0}")]
-    Tensor(#[from] candle_core::Error),
+    Tensor(#[source] candle_core::Error),
+}
+
+impl From<candle_core::Error> for Error {
+    fn from(error: candle_core::Error) -> Self {
+        // candle has no error of its own for this, so look for the codes that the CUDA
+        // driver and cuBLAS give.
+        let text = error.to_string();
+        let codes = ["CUDA_ERROR_OUT_OF_MEMORY", "CUBLAS_STATUS_ALLOC_FAILED"];
+        if codes.iter().any(|code| text.contains(code)) {
+            Self::GpuMemory
+        } else {
+            Self::Tensor(error)
+        }
+    }
 }
 
 impl Error {
@@ -139,6 +177,16 @@ mod tests {
     fn not_implemented_names_the_feature() {
         let error = Error::NotImplemented { feature: "map" };
         assert_eq!(error.to_string(), "`map` is not implemented yet");
+    }
+
+    #[test]
+    fn full_gpu_memory_is_told_apart_from_other_failures() {
+        let from = |text: &str| Error::from(candle_core::Error::Msg(text.to_owned()));
+        let full = from("DriverError(CUDA_ERROR_OUT_OF_MEMORY, \"out of memory\")");
+        assert!(matches!(full, Error::GpuMemory));
+        assert!(full.to_string().contains("not enough GPU memory"));
+        assert!(full.to_string().contains("--device cpu"));
+        assert!(matches!(from("shape mismatch"), Error::Tensor(_)));
     }
 
     #[test]

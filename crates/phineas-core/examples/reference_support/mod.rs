@@ -1,10 +1,13 @@
 //! Shared by the developer commands that compare Rust with Hugging Face.
 
+pub mod device;
+
 use std::collections::HashMap;
 use std::error::Error;
 use std::path::Path;
 
 use candle_core::{DType, Device, Tensor};
+use phineas_core::model::{Device as ModelDevice, DeviceKind};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -14,6 +17,22 @@ pub const REFERENCE_SHA256: &str =
     "17d432cf210c28bc5ec481085dfb22e3237ad738b18969a5e7c5223a2b2f58ea";
 
 pub type AnyResult<T> = Result<T, Box<dyn Error>>;
+
+/// Open the device named on the command line, and say where its results go. The CPU
+/// and the GPU have a file each, so neither replaces the other.
+pub fn device_and_output(name: &str) -> AnyResult<(ModelDevice, String)> {
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let kind = device::take_option(&mut args)?;
+    if !args.is_empty() {
+        return Err("the only option is --device cpu|cuda".into());
+    }
+    let suffix = match kind {
+        DeviceKind::Cpu => "",
+        DeviceKind::Cuda => "-cuda",
+    };
+    let output = format!("results/reference/{name}{suffix}.json");
+    Ok((ModelDevice::open(kind)?, output))
+}
 
 /// The file with the frozen limits.
 pub fn approved_reference() -> AnyResult<Value> {

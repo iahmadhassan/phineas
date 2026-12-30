@@ -288,6 +288,11 @@ ablation, and use at most 0.56 of any limit.
 limit follows the same rule as below and was worked out before the comparison. The
 largest share used is 0.50.
 
+**On a GPU**, added on 2026-12-30: the same checks, prompts and frozen limits, from the two
+`-cuda.json` files next to the ones above. Every check passes, and the largest share of
+any limit used is 0.57, in packing. An experiment must stay on one device, because the CPU
+and the GPU round differently. The first experiment ran on the CPU.
+
 ### Tolerance (approved and frozen, 2026-12-26)
 
 Fixed before any comparison with Rust. It must not be loosened to get a pass.

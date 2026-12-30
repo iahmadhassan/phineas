@@ -10,13 +10,14 @@ exists.
 - Test each claim by switching the neurons off and comparing with matched random
   ablations.
 - Let someone else reproduce a result from its saved JSON, seed and code version.
-- Run on an ordinary CPU. The first model is `Qwen/Qwen2.5-0.5B`.
+- Run on an ordinary CPU, with an NVIDIA GPU as an option. The first model is
+  `Qwen/Qwen2.5-0.5B`.
 
 ## Non-goals
 
 - Training or fine-tuning models.
 - A general-purpose or fastest-possible inference engine.
-- GPU support or other models, until the first experiment has a result.
+- Other models or other kinds of GPU, for now.
 - Claims about biological brains. The name is an analogy.
 
 ## Architecture
@@ -75,12 +76,25 @@ result.
   mask that keeps them apart. This is about three times fewer tokens, and needs no
   key-value cache.
 - **Gradients:** candle's fast softmax and rotary embedding cannot be differentiated,
-  so a gradient run uses the same formulas written with basic operations.
+  so a gradient run uses the same formulas written with basic operations. Its `matmul`
+  also works out a gradient for every weight, which we do not need, and keeps them all. Our
+  own version leaves them out. On the CPU the results were the same to the last bit in our
+  test with 14 questions, and it needed 3.5 GiB instead of 7.5 GiB.
 - **The first experiment is an example program,** not a command. What it needed from
   the library is general, and the commands will be designed once it has a result.
 - **Threads:** one per physical core by default. On an i7-11800H, 8 threads were
   about a third faster than 16, and results were byte-for-byte identical with 1,
   4, 8, 12 and 16. A different processor may round differently.
+- **GPU:** through candle's CUDA backend, behind the `cuda` feature, which is off by
+  default. The device is chosen by the user and never changes by itself, is saved with
+  every result, and must stay the same within one experiment. CI has no GPU, so
+  `tools/check_gpu.sh` runs those checks by hand.
+- **One queue of GPU work:** by default candle gives each thread its own. In theory a
+  thread could then use weights that another is still copying to the GPU. We never saw it
+  happen, but one queue for all threads rules it out. For a similar reason, loading a
+  model on a GPU ends with one tiny run, for the kernels that ordinary runs use: candle
+  loads each kernel on first use, and two threads doing that at once could unload one that
+  is still running.
 - **Prompt length:** at most 4,096 tokens, because attention memory grows with
   the square of the length. Above 270 tokens `scan` warns that results are not
   verified yet.

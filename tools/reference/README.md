@@ -24,6 +24,9 @@ To check ablation, packing and gradients as well, which takes about 20 minutes a
     cd ../..
     RAYON_NUM_THREADS=8 cargo run --release -p phineas-core --example compare_ablation
 
+Both also check a GPU, with `--features cuda` before `--example` and `-- --device cuda` at
+the end, or all at once with `tools/check_gpu.sh`. See [docs/GPU.md](../../docs/GPU.md).
+
 Each check fails if any limit in `docs/METHODS.md` is exceeded, or if the reference files
 have changed. The limits are frozen, so do not regenerate them to get a pass.
 
@@ -36,6 +39,7 @@ have changed. The limits are frozen, so do not regenerate them to get a pass.
 | `results/raw/reference-ablation/` | The same outputs with neurons switched off, and gradients | No |
 | `results/reference/ablation.json` | The ablation cases, the gradient limit and file hashes | Yes |
 | `results/reference/rust-ablation-comparison.json` | How close Rust is under ablation, packed and for gradients | Yes |
+| `results/reference/rust-*-cuda.json` | The same two comparisons on a GPU | Yes |
 | `results/reference/limit-checks.json` | Whether the limits accept correct variants and reject wrong ones | Yes |
 
 The three variants are `eager-f32` (the reference), `sdpa-f32` and `sdpa-f64`.

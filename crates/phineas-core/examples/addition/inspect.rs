@@ -5,14 +5,14 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use phineas_core::ablation::Ablation;
-use phineas_core::model::{Input, Model};
+use phineas_core::model::{DeviceKind, Input, Model};
 use phineas_core::questions::Question;
 use serde_json::json;
 
 use super::conditions::{Phase, Which, in_parallel};
 use super::data::questions;
 use super::runs::{Session, WORKERS};
-use super::{AnyResult, SUMMARIES, write_json};
+use super::{AnyResult, SUMMARIES, with_device, write_json};
 
 /// Enough for a two-digit answer and to see where the model stops.
 const STEPS: usize = 4;
@@ -61,9 +61,9 @@ fn numbers(question: &Question) -> AnyResult<(i64, i64)> {
     Ok((a.parse()?, b.parse()?))
 }
 
-pub fn inspect() -> AnyResult<()> {
+pub fn inspect(device: DeviceKind) -> AnyResult<()> {
     let setting = super::report::chosen_setting()?.ok_or("no setting was chosen")?;
-    let session = Session::open()?;
+    let session = Session::open(device)?;
     let set = session.map.set(setting, Which::Chosen, Phase::Validation)?;
     let mean = Ablation::mean(&set, &session.map.mean)?;
     let zero = Ablation::zero(&set);
@@ -97,12 +97,15 @@ pub fn inspect() -> AnyResult<()> {
     }
     write_json(
         &Path::new(SUMMARIES).join("inspect.json"),
-        &json!({
-            "note": "Exploratory. Not one of the measures in docs/METHODS.md.",
-            "split": "validation",
-            "setting": setting,
-            "answers": out,
-        }),
+        &with_device(
+            json!({
+                "note": "Exploratory. Not one of the measures in docs/METHODS.md.",
+                "split": "validation",
+                "setting": setting,
+                "answers": out,
+            }),
+            &session.model,
+        ),
     )
 }
 

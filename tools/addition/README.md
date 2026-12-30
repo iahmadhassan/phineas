@@ -37,6 +37,12 @@ from the repository root:
     RAYON_NUM_THREADS=1 target/release/examples/addition inspect
     RAYON_NUM_THREADS=8 target/release/examples/addition secondary
 
+These run on the CPU, like the published result. An experiment must stay on one device, so
+a step refuses to go on from results that another device made. To run a new one on a GPU,
+use a build with `--features cuda`, add `--device cuda` to every step that runs the model,
+and start in a copy of the repository without the old `baseline.json`, `map.json` and later
+results in `results/addition/`.
+
 `validate` can be stopped and started again with the same build. It skips what is already
 done. Once `choose` has picked a setting, running `validate` and `choose` again adds zero
 ablation for it. `inspect` shows what the model says instead of the right answer, and

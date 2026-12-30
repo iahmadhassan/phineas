@@ -21,7 +21,8 @@ CI also runs the tests on Rust 1.95, the oldest version we support. The tests us
 a tiny random model and need no download.
 
 If you change how the model runs, also compare it with the real reference, as
-described in [tools/reference](tools/reference/README.md).
+described in [tools/reference](tools/reference/README.md). CI has no GPU, so if you have an
+NVIDIA one, run `tools/check_gpu.sh` too. See [docs/GPU.md](docs/GPU.md).
 
 ## Code
 

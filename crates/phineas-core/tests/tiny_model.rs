@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use candle_core::{DType, Device, Tensor};
 use phineas_core::Error;
-use phineas_core::model::{Model, ModelFiles};
+use phineas_core::model::{Device as ModelDevice, DeviceKind, Model, ModelFiles};
 use phineas_core::recording::{
     ARRAYS_FILE, MANIFEST_FILE, OutputDir, PromptFile, Recording, ScanSettings, record,
 };
@@ -25,6 +25,17 @@ fn fixture(name: &str) -> PathBuf {
 
 fn model() -> Model {
     Model::load(&ModelFiles::from_dir(&fixture("")).unwrap()).unwrap()
+}
+
+/// One model on each device that this build supports.
+fn models() -> Vec<Model> {
+    let mut kinds = vec![DeviceKind::Cpu];
+    if cfg!(feature = "cuda") {
+        kinds.push(DeviceKind::Cuda);
+    }
+    let files = ModelFiles::from_dir(&fixture("")).unwrap();
+    let load = |kind| Model::load_on(&files, ModelDevice::open(kind).unwrap()).unwrap();
+    kinds.into_iter().map(load).collect()
 }
 
 fn prompts() -> PromptFile {
@@ -53,7 +64,14 @@ fn json(path: &Path) -> Value {
 
 #[test]
 fn tokens_logits_and_neurons_match_hugging_face() {
-    let (model, expected) = (model(), expected());
+    for model in models() {
+        println!("on {}", model.device().kind().name());
+        match_hugging_face(&model);
+    }
+}
+
+fn match_hugging_face(model: &Model) {
+    let expected = expected();
     let limits = &json(&fixture("expected.json"))["limits"];
     let mut pairs: HashMap<&str, (Vec<f32>, Vec<f32>)> = HashMap::new();
     for prompt in prompts().prompts {
@@ -201,6 +219,8 @@ fn saved_files_hold_the_recordings_and_flag_undefined_means() {
     assert_eq!(manifest["model"]["weights_sha256"], model.weights_sha256());
     assert_eq!(manifest["prompts_sha256"], prompts.sha256);
     assert_eq!(manifest["settings"]["threads"], 2);
+    assert_eq!(manifest["settings"]["device"], "cpu");
+    assert_eq!(manifest["settings"].get("gpu"), None);
     let bytes = std::fs::metadata(dir.path().join(ARRAYS_FILE))
         .unwrap()
         .len();

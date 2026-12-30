@@ -7,6 +7,8 @@
 //! cargo run --release -p phineas-core --example compare_ablation
 //! ```
 //!
+//! `--device cuda` checks the GPU instead, in a build with `--features cuda`.
+//!
 //! It passes only if all of these hold:
 //!
 //! - **Ablation:** with the same neurons switched off, Rust matches Hugging Face within
@@ -26,18 +28,19 @@ use phineas_core::ablation::{Ablation, NeuronSet};
 use phineas_core::model::{HubModel, Input, Model, ModelFiles, VERIFIED_PROMPT_TOKENS};
 use phineas_core::questions::{Pack, Question, QuestionFile, mark, pack};
 use reference_support::{
-    AnyResult, Difference, REFERENCE_SHA256, approved_reference, load, number, sha256, top, wide,
+    AnyResult, Difference, REFERENCE_SHA256, approved_reference, device, device_and_output, load,
+    number, sha256, top, wide,
 };
 use serde_json::{Value, json};
 
 const SUMMARY: &str = "results/reference/ablation.json";
 const RAW: &str = "results/raw/reference-ablation";
 const QUESTIONS: &str = "results/addition/prompts/find";
-const OUTPUT: &str = "results/reference/rust-ablation-comparison.json";
 
 fn main() -> AnyResult<ExitCode> {
+    let (device, output) = device_and_output("rust-ablation-comparison")?;
     // If this run stops early, an older PASS must not be left behind.
-    match std::fs::remove_file(OUTPUT) {
+    match std::fs::remove_file(&output) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
         _ => {}
     }
@@ -47,7 +50,7 @@ fn main() -> AnyResult<ExitCode> {
     if summary["revision"] != hub.revision() {
         return Err("the reference is for a different commit of the model".into());
     }
-    let model = Model::load(&ModelFiles::from_hub(&hub, None)?)?;
+    let model = Model::load_on(&ModelFiles::from_hub(&hub, None)?, device)?;
     let edits = load(RAW, "cases", &summary["output_files_sha256"])?;
 
     let (ablation_passed, ablation) = check_ablation(&model, &limits, &summary, &edits)?;
@@ -56,7 +59,7 @@ fn main() -> AnyResult<ExitCode> {
     let passed = ablation_passed && gradients_passed && packing_passed;
     println!("{}", if passed { "PASS" } else { "FAIL" });
 
-    let result = json!({
+    let mut result = json!({
         "passed": passed,
         "reference_sha256": REFERENCE_SHA256,
         "ablation_reference_sha256": sha256(&std::fs::read(SUMMARY)?),
@@ -69,8 +72,9 @@ fn main() -> AnyResult<ExitCode> {
         "gradients": gradients,
         "packing": packing,
     });
-    std::fs::write(OUTPUT, serde_json::to_string_pretty(&result)? + "\n")?;
-    println!("wrote {OUTPUT}");
+    device::record(&mut result, model.device());
+    std::fs::write(&output, serde_json::to_string_pretty(&result)? + "\n")?;
+    println!("wrote {output}");
     Ok(if passed {
         ExitCode::SUCCESS
     } else {

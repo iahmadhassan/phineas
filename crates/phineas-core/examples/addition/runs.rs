@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use candle_core::{Device, Tensor};
-use phineas_core::model::{HubModel, Model};
+use phineas_core::model::{DeviceKind, HubModel, Model};
 use phineas_core::questions::{ActivationMeans, Pack};
 use phineas_core::scoring::{TaskActivity, activation_contrast, selective_damage};
 use serde_json::{Value, json};
@@ -17,7 +17,10 @@ use super::conditions::{
     run, with_controls,
 };
 use super::data::{FORMATS, Prompts, TASKS, summary};
-use super::{AnyResult, RAW, SUMMARIES, load_model, rules_sha256, sha256, write_json, write_whole};
+use super::{
+    AnyResult, RAW, SUMMARIES, load_model, rules_sha256, same_device, same_experiment, sha256,
+    with_device, write_json, write_whole,
+};
 
 /// Random sets of each kind.
 const VALIDATION_DRAWS: u64 = 20;
@@ -89,9 +92,10 @@ fn no_map() -> NeuronMap {
     }
 }
 
-pub fn baseline() -> AnyResult<()> {
+pub fn baseline(device: DeviceKind) -> AnyResult<()> {
     need_threads(1)?;
-    let model = load_model()?;
+    let model = load_model(device)?;
+    same_experiment(&model)?;
     let prompts = Prompts::load(&model, "validation", true)?;
     let outcome = run(
         &model,
@@ -124,13 +128,17 @@ pub fn baseline() -> AnyResult<()> {
     println!("text loss      {loss:.3} nats per token");
     write_json(
         &Path::new(SUMMARIES).join("baseline.json"),
-        &json!({"split": "validation", "minimum_accuracy": 0.7, "tasks": rows, "text_loss": loss}),
+        &with_device(
+            json!({"split": "validation", "minimum_accuracy": 0.7, "tasks": rows, "text_loss": loss}),
+            &model,
+        ),
     )
 }
 
-pub fn map() -> AnyResult<()> {
+pub fn map(device: DeviceKind) -> AnyResult<()> {
     need_threads(WORKERS)?;
-    let model = load_model()?;
+    let model = load_model(device)?;
+    same_experiment(&model)?;
     let prompts = Prompts::load(&model, "find", false)?;
     let mut types: Vec<Vec<Pack>> = prompts.tasks.iter().map(|t| t.packs.clone()).collect();
     let texts = prompts.texts.iter().map(|ids| Pack::text(ids));
@@ -196,13 +204,16 @@ pub fn map() -> AnyResult<()> {
         .collect::<AnyResult<Vec<_>>>()?;
     write_json(
         &Path::new(SUMMARIES).join("map.json"),
-        &json!({
-            "split": "find",
-            "rules_sha256": rules_sha256()?,
-            "arrays_sha256": sha256(&std::fs::read(map_file())?),
-            "prompt_files": summary()?["files"],
-            "sets": sets,
-        }),
+        &with_device(
+            json!({
+                "split": "find",
+                "rules_sha256": rules_sha256()?,
+                "arrays_sha256": sha256(&std::fs::read(map_file())?),
+                "prompt_files": summary()?["files"],
+                "sets": sets,
+            }),
+            &model,
+        ),
     )
 }
 
@@ -258,9 +269,10 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn open() -> AnyResult<Self> {
+    pub fn open(device: DeviceKind) -> AnyResult<Self> {
         need_threads(1)?;
-        let model = load_model()?;
+        let model = load_model(device)?;
+        same_experiment(&model)?;
         let map = load_map(&model)?;
         Ok(Self { model, map })
     }
@@ -273,7 +285,7 @@ impl Session {
             .filter(|(name, _)| name.starts_with(&format!("{split}/")))
             .map(|(name, info)| (name.clone(), info["sha256"].clone()))
             .collect();
-        Ok(json!({
+        let header = json!({
             "split": split,
             "formats": formats,
             "model": HubModel::qwen2_5_0_5b().id(),
@@ -284,12 +296,13 @@ impl Session {
             "prompt_files_sha256": files,
             "program_sha256": sha256(&std::fs::read(std::env::current_exe()?)?),
             "phineas_core_version": env!("CARGO_PKG_VERSION"),
-        }))
+        });
+        Ok(with_device(header, &self.model))
     }
 }
 
-pub fn estimate() -> AnyResult<()> {
-    let session = Session::open()?;
+pub fn estimate(device: DeviceKind) -> AnyResult<()> {
+    let session = Session::open(device)?;
     let prompts = Prompts::load(&session.model, "find", false)?;
     let setting = Setting::all().last().ok_or("no settings")?;
     let mut seconds = 0.0;
@@ -407,8 +420,8 @@ pub fn read_results(path: &Path) -> AnyResult<(Value, Vec<Outcome>, usize)> {
     Ok((header, outcomes, complete))
 }
 
-pub fn validate() -> AnyResult<()> {
-    let session = Session::open()?;
+pub fn validate(device: DeviceKind) -> AnyResult<()> {
+    let session = Session::open(device)?;
     let prompts = Prompts::load(&session.model, "validation", false)?;
     let header = session.header("validation", false)?;
     let path = validation_file();
@@ -423,6 +436,7 @@ pub fn validate() -> AnyResult<()> {
 
     let file = if path.exists() {
         let (old, outcomes, complete) = read_results(&path)?;
+        same_device("the saved validation results", &old, &header)?;
         // One set of results must come from one program with one set of inputs.
         if old != header {
             return Err(
@@ -498,6 +512,7 @@ impl Once {
         }
         let started: Value = serde_json::from_slice(&std::fs::read(&self.started)?)?;
         let (header, outcomes, length) = read_results(&self.results)?;
+        same_device("the saved results", &header, &start["header"])?;
         let same = ["header", "setting"]
             .iter()
             .all(|&k| started[k] == start[k]);
@@ -539,6 +554,7 @@ fn check_rehearsal(header: &Value) -> AnyResult<()> {
         return Err("finish a rehearsal first".into());
     }
     let (rehearsed, _, _) = read_results(&files.results)?;
+    same_device("the rehearsal", &rehearsed, header)?;
     for name in ["program_sha256", "secondary_sha256", "formats"] {
         if rehearsed[name] != header[name] {
             return Err(format!("`{name}` is not the same as in the rehearsal").into());
@@ -547,12 +563,12 @@ fn check_rehearsal(header: &Value) -> AnyResult<()> {
     Ok(())
 }
 
-pub fn held_out(mode: Mode, formats: bool) -> AnyResult<()> {
+pub fn held_out(mode: Mode, formats: bool, device: DeviceKind) -> AnyResult<()> {
     let setting = super::report::chosen_setting()?;
     let setting = setting.ok_or("no setting was chosen on the validation set")?;
     check_baseline(formats)?;
-    let mut session = Session::open()?;
-    super::secondary::load(&mut session.map, setting)?;
+    let mut session = Session::open(device)?;
+    super::secondary::load(&mut session.map, setting, &session.model)?;
     // Everything that can be checked without a held-out prompt comes first.
     let (split, phase) = match mode {
         Mode::Real => ("held-out", Phase::HeldOut),
@@ -562,6 +578,7 @@ pub fn held_out(mode: Mode, formats: bool) -> AnyResult<()> {
     header["secondary_sha256"] = sha256(&std::fs::read(super::secondary::summary_file())?).into();
     // The neurons and the rules must be the ones that were validated.
     let validated = super::report::validation_header()?;
+    same_device("the validation run", &validated, &header)?;
     for name in ["rules_sha256", "map_sha256", "weights_sha256"] {
         if header[name] != validated[name] {
             return Err(format!("`{name}` is not the same as in the validation run").into());
@@ -687,6 +704,14 @@ mod tests {
         let forget = |f: &Once| std::fs::remove_file(&f.started).unwrap();
         refused(&forget, &same, "no record");
         refused(&|_| (), &start("another"), "another build");
+        let mut on_gpu = start("p");
+        on_gpu["header"]["device"] = "cuda".into();
+        on_gpu["header"]["gpu"] = json!({"name": "A", "driver": "1"});
+        refused(
+            &|_| (),
+            &on_gpu,
+            "came from cpu, and this run is on cuda (A, driver 1)",
+        );
         let mix = |f: &Once| {
             let mut file = File::options().append(true).open(&f.results).unwrap();
             append(&mut file, &outcome(conditions()[2])).unwrap();

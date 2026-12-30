@@ -1,8 +1,7 @@
 //! Loading and running the language model.
 //!
-//! Only the Qwen2 architecture is supported, on the CPU and in f32. How closely
-//! it must match the official Hugging Face implementation is set out in
-//! `docs/METHODS.md`.
+//! Only the Qwen2 architecture is supported, in f32. How closely it must match the
+//! official Hugging Face implementation is set out in `docs/METHODS.md`.
 
 mod config;
 mod files;
@@ -10,7 +9,7 @@ mod input;
 mod qwen2;
 
 use candle_core::safetensors::BufferedSafetensors;
-use candle_core::{DType, Device, Tensor};
+use candle_core::{DType, Tensor};
 use sha2::{Digest, Sha256};
 use tokenizers::Tokenizer;
 
@@ -18,8 +17,10 @@ pub use config::ModelConfig;
 pub use files::{DownloadProgress, HubModel, ModelFiles, OnDownload};
 pub use input::Input;
 
+pub use crate::device::{Device, DeviceKind, Gpu};
+
 use crate::ablation::Ablation;
-use crate::{Error, Result, device};
+use crate::{Error, Result};
 
 /// The longest prompt accepted, in tokens.
 ///
@@ -80,7 +81,7 @@ impl std::fmt::Debug for Model {
 }
 
 impl Model {
-    /// Load a model, converting its weights to f32.
+    /// Load a model on the CPU, converting its weights to f32.
     ///
     /// # Errors
     ///
@@ -89,7 +90,16 @@ impl Model {
     /// configuration, and [`Error::MissingFile`] or [`Error::Io`] if a file
     /// cannot be read.
     pub fn load(files: &ModelFiles) -> Result<Self> {
-        let device = device::select();
+        Self::load_on(files, Device::cpu())
+    }
+
+    /// Like [`Self::load`], on a device of your choice.
+    ///
+    /// # Errors
+    ///
+    /// The same as [`Self::load`], and [`Error::GpuMemory`] if the model does not fit
+    /// on the GPU.
+    pub fn load_on(files: &ModelFiles, device: Device) -> Result<Self> {
         let config = ModelConfig::from_file(&files.config)?;
         let tokenizer =
             std::fs::read(&files.tokenizer).map_err(|e| Error::io(&files.tokenizer, e))?;
@@ -105,21 +115,31 @@ impl Model {
 
         let bytes = std::fs::read(&files.weights).map_err(|e| Error::io(&files.weights, e))?;
         let weights_sha256 = hex(&Sha256::digest(&bytes));
-        let invalid = |e: candle_core::Error| Error::InvalidModel {
-            path: files.weights.clone(),
-            reason: e.to_string(),
+        let invalid = |e: candle_core::Error| match e.into() {
+            Error::Tensor(e) => Error::InvalidModel {
+                path: files.weights.clone(),
+                reason: e.to_string(),
+            },
+            other => other,
         };
-        let network = load_weights(bytes, &device)
+        let network = load_weights(bytes, &device.tensors)
             .and_then(|weights| qwen2::Qwen2::load(&config, weights))
             .map_err(invalid)?;
-        Ok(Self {
+        let model = Self {
             config,
             tokenizer,
             network,
             device,
             origin: files.origin.clone(),
             weights_sha256,
-        })
+        };
+        if model.device.gpu().is_some() {
+            // candle loads each GPU kernel when it is first used. If two threads do that
+            // at the same moment, it can unload one that is still running. So load those
+            // that ordinary runs use now, while no other thread has the model.
+            model.run_with_logits(&[0], |_| Ok(()))?;
+        }
+        Ok(model)
     }
 
     /// The shape of the model.
@@ -137,9 +157,9 @@ impl Model {
         &self.weights_sha256
     }
 
-    /// Name of the device the model runs on, such as `cpu`.
-    pub fn device_name(&self) -> &'static str {
-        device::name(&self.device)
+    /// The device the model runs on.
+    pub fn device(&self) -> &Device {
+        &self.device
     }
 
     /// Turn text into token ids.
@@ -297,8 +317,9 @@ impl Model {
     /// In a packed run, a row in one ending is affected only by the targets in that
     /// ending, so one call gives the same gradients there as a call for each prompt.
     ///
-    /// This needs far more memory than [`Self::run_input`]: about 2 GB more for
-    /// Qwen2.5-0.5B.
+    /// This keeps every step of the run in memory, so it needs more than
+    /// [`Self::run_input`], and more for longer inputs. `docs/GPU.md` has measurements.
+    /// On a GPU, call it from one thread at a time.
     ///
     /// # Errors
     ///
@@ -315,7 +336,7 @@ impl Model {
         let tokens: Vec<u32> = targets.iter().map(|t| t.token).collect();
         self.check_input(&tokens)?;
         let rows = self.row_ids(input.ids().len(), targets.iter().map(|t| t.row))?;
-        let tokens = Tensor::new(tokens.as_slice(), &self.device)?;
+        let tokens = Tensor::new(tokens.as_slice(), &self.device.tensors)?;
         let layers = self.network.gradients(input, &rows, &tokens)?;
         for (layer, (neurons, gradients)) in layers.into_iter().enumerate() {
             let values = neurons.flatten_all()?.to_vec1::<f32>()?;
@@ -344,11 +365,14 @@ impl Model {
                     })
             })
             .collect::<Result<Vec<_>>>()?;
-        Ok(Tensor::new(rows.as_slice(), &self.device)?)
+        Ok(Tensor::new(rows.as_slice(), &self.device.tensors)?)
     }
 }
 
-fn load_weights(bytes: Vec<u8>, device: &Device) -> candle_core::Result<qwen2::Weights> {
+fn load_weights(
+    bytes: Vec<u8>,
+    device: &candle_core::Device,
+) -> candle_core::Result<qwen2::Weights> {
     let file = BufferedSafetensors::new(bytes)?;
     file.tensors()
         .into_iter()

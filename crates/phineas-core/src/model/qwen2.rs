@@ -12,7 +12,10 @@
 
 use std::collections::HashMap;
 
-use candle_core::{D, DType, Device, Tensor, Var};
+use candle_core::backend::BackendStorage;
+use candle_core::{
+    CpuStorage, CudaStorage, CustomOp1, D, DType, Device, Layout, Shape, Storage, Tensor, Var,
+};
 
 use super::config::ModelConfig;
 use super::input::Input;
@@ -46,6 +49,63 @@ pub(super) enum Mode {
     Gradients,
 }
 
+/// `x · weight`, where only `x` needs a gradient. The values and the gradient of `x` are
+/// those of [`Tensor::matmul`], which would also work out a gradient for `weight` and keep
+/// it. For every weight together, that takes more memory than the model itself.
+struct MatmulFixed {
+    weight: Tensor,
+}
+
+impl MatmulFixed {
+    /// Shape of the result, and the sizes that candle's kernels take.
+    #[allow(clippy::type_complexity, reason = "candle's kernels take this tuple")]
+    fn sizes(&self, x: &Layout) -> Result<(Shape, (usize, usize, usize, usize))> {
+        let ((rows, inner), (inner_too, columns)) = (x.shape().dims2()?, self.weight.dims2()?);
+        if inner != inner_too {
+            candle_core::bail!("cannot multiply {inner} columns by {inner_too} rows");
+        }
+        Ok(((rows, columns).into(), (1, rows, columns, inner)))
+    }
+}
+
+impl CustomOp1 for MatmulFixed {
+    fn name(&self) -> &'static str {
+        "matmul-fixed"
+    }
+
+    fn cpu_fwd(&self, x: &CpuStorage, layout: &Layout) -> Result<(CpuStorage, Shape)> {
+        let (shape, sizes) = self.sizes(layout)?;
+        let (weight, to) = self.weight.storage_and_layout();
+        let Storage::Cpu(weight) = &*weight else {
+            candle_core::bail!("the weight is on another device");
+        };
+        Ok((x.matmul(weight, sizes, layout, to)?, shape))
+    }
+
+    fn cuda_fwd(&self, x: &CudaStorage, layout: &Layout) -> Result<(CudaStorage, Shape)> {
+        let (shape, sizes) = self.sizes(layout)?;
+        let (weight, to) = self.weight.storage_and_layout();
+        let Storage::Cuda(weight) = &*weight else {
+            candle_core::bail!("the weight is on another device");
+        };
+        Ok((x.matmul(weight, sizes, layout, to)?, shape))
+    }
+
+    fn bwd(&self, _x: &Tensor, _result: &Tensor, gradient: &Tensor) -> Result<Option<Tensor>> {
+        gradient.matmul(&self.weight.t()?).map(Some)
+    }
+}
+
+/// `x · weight`, both with two dimensions.
+fn multiply(x: &Tensor, weight: &Tensor, mode: Mode) -> Result<Tensor> {
+    match mode {
+        Mode::Fast => x.matmul(weight),
+        Mode::Gradients => x.apply_op1(MatmulFixed {
+            weight: weight.clone(),
+        }),
+    }
+}
+
 struct Linear {
     /// `[inputs, outputs]`, a transposed view of the stored matrix.
     weight: Tensor,
@@ -72,8 +132,8 @@ impl Linear {
         })
     }
 
-    fn forward(&self, x: &Tensor) -> Result<Tensor> {
-        let x = x.matmul(&self.weight)?;
+    fn forward(&self, x: &Tensor, mode: Mode) -> Result<Tensor> {
+        let x = multiply(x, &self.weight, mode)?;
         match &self.bias {
             Some(bias) => x.broadcast_add(bias),
             None => Ok(x),
@@ -195,9 +255,12 @@ impl Attention {
         let tokens = x.dim(0)?;
         let split =
             |x: Tensor, heads: usize| x.reshape((tokens, heads, self.head_size))?.transpose(0, 1);
-        let query = rotary.apply(&split(self.query.forward(x)?, self.heads)?, mode)?;
-        let key = rotary.apply(&split(self.key.forward(x)?, self.key_value_heads)?, mode)?;
-        let value = split(self.value.forward(x)?, self.key_value_heads)?;
+        let query = rotary.apply(&split(self.query.forward(x, mode)?, self.heads)?, mode)?;
+        let key = rotary.apply(
+            &split(self.key.forward(x, mode)?, self.key_value_heads)?,
+            mode,
+        )?;
+        let value = split(self.value.forward(x, mode)?, self.key_value_heads)?;
 
         // Each key and value head serves several neighbouring query heads.
         let share = |x: Tensor| {
@@ -214,7 +277,7 @@ impl Attention {
         let joined = mixed
             .transpose(0, 1)?
             .reshape((tokens, self.heads * self.head_size))?;
-        self.output.forward(&joined)
+        self.output.forward(&joined, mode)
     }
 }
 
@@ -238,8 +301,8 @@ impl Mlp {
     }
 
     /// The neurons: the value entering `down_proj`, `[tokens, neurons]`.
-    fn neurons(&self, x: &Tensor) -> Result<Tensor> {
-        self.gate.forward(x)?.silu()? * self.up.forward(x)?
+    fn neurons(&self, x: &Tensor, mode: Mode) -> Result<Tensor> {
+        self.gate.forward(x, mode)?.silu()? * self.up.forward(x, mode)?
     }
 }
 
@@ -313,9 +376,9 @@ impl Qwen2 {
         for (i, layer) in self.layers.iter().enumerate() {
             let normed = layer.attention_norm.forward(&x)?;
             x = (x + layer.attention.forward(&normed, &rotary, &mask, mode)?)?;
-            let neurons = layer.mlp.neurons(&layer.mlp_norm.forward(&x)?)?;
+            let neurons = layer.mlp.neurons(&layer.mlp_norm.forward(&x)?, mode)?;
             let neurons = edit(i, neurons)?;
-            x = (x + layer.mlp.down.forward(&neurons)?)?;
+            x = (x + layer.mlp.down.forward(&neurons, mode)?)?;
         }
         Ok(self.norm.forward(&x)?)
     }
@@ -356,7 +419,9 @@ impl Qwen2 {
             layers.push((neurons.detach(), shift));
             Ok::<_, candle_core::Error>(shifted)
         })?;
-        let log_probabilities = log_softmax(&self.logits(&hidden.index_select(rows, 0)?)?)?;
+        let hidden = hidden.index_select(rows, 0)?;
+        let logits = multiply(&hidden, &self.embedding.t()?, Mode::Gradients)?;
+        let log_probabilities = log_softmax(&logits)?;
         let total = log_probabilities
             .gather(&tokens.unsqueeze(1)?, 1)?
             .sum_all()?;
@@ -417,6 +482,41 @@ mod tests {
                 let allowed = exact.abs() * 1.5 * f64::from(f32::EPSILON);
                 assert!((f64::from(o) - exact).abs() <= allowed * 1.001);
             }
+        }
+    }
+
+    /// Only the gradient of the weight is left out, and nothing else changes by a bit.
+    #[test]
+    fn fixed_matmul_leaves_out_only_the_gradient_of_the_weight() {
+        let numbers = |rows: usize, columns: usize, step: f32| {
+            let values = (0..rows * columns).map(|i| (i as f32 * step).sin());
+            Tensor::from_iter(values, &Device::Cpu)
+                .and_then(|t| t.reshape((rows, columns)))
+                .unwrap()
+        };
+        // A transposed view, like every weight in the model.
+        let stored = numbers(20, 33, 1.3);
+        let weight = stored.t().unwrap();
+        let x = Var::from_tensor(&numbers(40, 40, 0.7)).unwrap();
+        let part = x.narrow(0, 3, 7).unwrap().narrow(1, 5, 33).unwrap();
+        let turned = x.t().unwrap().narrow(0, 2, 7).unwrap();
+        let views = [part, turned.narrow(1, 4, 33).unwrap()];
+        let bits = |t: &Tensor| {
+            let values = t.flatten_all().unwrap().to_vec1::<f32>().unwrap();
+            values.into_iter().map(f32::to_bits).collect::<Vec<_>>()
+        };
+        let run = |view: &Tensor, mode| {
+            let product = multiply(view, &weight, mode).unwrap();
+            let total = product.sqr().unwrap().sum_all().unwrap();
+            let gradients = total.backward().unwrap();
+            let kept = gradients.get(&weight).is_some();
+            (bits(&product), bits(gradients.get(&x).unwrap()), kept)
+        };
+        for view in &views {
+            let (product, gradient, kept) = run(view, Mode::Fast);
+            assert!(kept, "candle no longer keeps it, so MatmulFixed can go");
+            assert_eq!(run(view, Mode::Gradients), (product, gradient, false));
+            assert!(multiply(view, &stored, Mode::Gradients).is_err());
         }
     }
 

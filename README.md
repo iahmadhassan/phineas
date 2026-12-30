@@ -153,6 +153,7 @@ Longer prompts are [not verified yet](docs/METHODS.md#longer-prompts-open).
 | Tests | `cargo test --workspace --locked` | No download |
 | The figure above | `python3 tools/addition/plot_held_out.py` | Python only |
 | The check against Hugging Face | [tools/reference](tools/reference/README.md) | Python, 7 GB of disk |
+| The same check on a GPU | `tools/check_gpu.sh`, after the row above | An NVIDIA GPU and CUDA |
 | The experiment, up to choosing a setting | [tools/addition](tools/addition/README.md) | Python, a few hours |
 
 Seeds are fixed and the model is pinned to a commit hash. The held-out result records the
@@ -171,7 +172,17 @@ second look at the same questions would no longer be a fair test.
 - [ ] Browser view with a 3D map and a 2D heatmap
 - [ ] Later: check prompts over 270 tokens, comparing Rust with an f64 run on new texts
 
-It runs Qwen2 models on the CPU. There is no GPU support.
+It runs Qwen2 models only. The CPU is the default, and an NVIDIA GPU is optional.
+
+## Running on a GPU
+
+    cargo build --release --features cuda
+    target/release/phineas scan --prompts prompts.jsonl --out scan --device cuda
+
+This needs the CUDA toolkit. On our laptop (RTX 3070, 8-core CPU) the GPU was about 9 times
+faster for one scan, and 4 times faster than the CPU doing many runs at once, not counting
+the 2 seconds or so to load the model. CI does not test the GPU. The versions we tested, all
+the numbers and what to do when something fails are in [docs/GPU.md](docs/GPU.md).
 
 ## Repository
 

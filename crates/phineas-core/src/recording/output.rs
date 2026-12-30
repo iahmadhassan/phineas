@@ -9,7 +9,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use super::{Prompt, PromptFile, Recording};
-use crate::model::{Model, hex};
+use crate::model::{Gpu, Model, hex};
 use crate::{Error, Result};
 
 /// Name of the file that holds the recorded arrays.
@@ -206,6 +206,9 @@ struct ModelInfo<'a> {
 struct Settings<'a> {
     dtype: &'a str,
     device: &'a str,
+    /// Only for a scan on a GPU.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gpu: Option<&'a Gpu>,
     threads: usize,
 }
 
@@ -253,7 +256,8 @@ fn manifest(
         },
         settings: Settings {
             dtype: "f32",
-            device: model.device_name(),
+            device: model.device().kind().name(),
+            gpu: model.device().gpu(),
             threads: settings.threads,
         },
         prompts_sha256: &prompts.sha256,

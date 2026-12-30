@@ -7,7 +7,9 @@ use std::time::Instant;
 
 use indicatif::{HumanBytes, HumanCount, ProgressBar, ProgressStyle};
 use phineas_core::Error;
-use phineas_core::model::{DownloadProgress, HubModel, Model, ModelFiles, VERIFIED_PROMPT_TOKENS};
+use phineas_core::model::{
+    Device, DeviceKind, DownloadProgress, HubModel, Model, ModelFiles, VERIFIED_PROMPT_TOKENS,
+};
 use phineas_core::recording::{
     ARRAYS_FILE, MANIFEST_FILE, OutputDir, PromptFile, ScanSettings, record,
 };
@@ -27,6 +29,10 @@ pub struct Args {
     /// Replace results that are already in the output folder
     #[arg(long)]
     force: bool,
+
+    /// Where to run the model: `cpu`, or `cuda` for an NVIDIA GPU
+    #[arg(long, default_value = "cpu")]
+    device: DeviceKind,
 
     /// Number of threads [default: one per physical core]
     #[arg(long, value_name = "N")]
@@ -54,7 +60,8 @@ pub fn run(args: &Args) -> CommandResult {
         Error::OutputExists { .. } => format!("{e} (use --force to replace them)"),
         _ => e.to_string(),
     })?;
-    let model = Model::load(&find_model(args)?)?;
+    let device = Device::open(args.device)?;
+    let model = Model::load_on(&find_model(args)?, device)?;
     let inputs = prompts
         .prompts
         .iter()
@@ -99,8 +106,12 @@ pub fn run(args: &Args) -> CommandResult {
     };
     let saved = output.save(&model, &prompts, &recordings, &settings)?;
 
+    let place = match model.device().gpu() {
+        Some(gpu) => format!("on {}", gpu.name),
+        None => format!("with {threads} threads"),
+    };
     println!(
-        "Scanned {} prompts, {} tokens in {seconds:.2} s: {:.0} tokens per second with {threads} threads",
+        "Scanned {} prompts, {} tokens in {seconds:.2} s: {:.0} tokens per second {place}",
         HumanCount(inputs.len() as u64),
         HumanCount(tokens as u64),
         tokens as f64 / seconds,
