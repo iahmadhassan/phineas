@@ -1,8 +1,8 @@
 # Design
 
 **Status: the model runs, can be scanned, and can have neurons switched off.** The
-commands `map` and `ablate` and the browser view are planned. The table below says what
-exists.
+commands `map` and `ablate` are planned, and the browser view is a first version. The
+table below says what exists.
 
 ## Goals
 
@@ -24,6 +24,9 @@ exists.
 
     phineas-cli  ──depends on──>  phineas-core
     (arguments, output)           (model, recording, ablation, statistics)
+         │                             ▲
+         └──depends on──>  phineas-view
+                           (reads a scan, serves the page)
 
 `phineas-core` never depends on the CLI or the UI.
 
@@ -40,12 +43,11 @@ exists.
 | `addition` example | Run the first experiment, for developers | Exists |
 | `phineas map` | Work out which neurons respond to what | Stub |
 | `phineas ablate` | Test chosen neurons against random controls | Stub |
-| Browser view | Show saved results in 3D and 2D | Not started |
+| `phineas view` | Show a scan in 3D and 2D | First version |
 
 The planned flow is `scan`, then `map`, then `ablate`, with each step reading
 and writing files so it can be rerun and checked separately. The browser view
-will only display saved results. It starts after the ablation experiment has a
-result.
+only displays saved results.
 
 ## Decisions
 
@@ -102,6 +104,22 @@ result.
 - **Unsafe code:** denied by default. An exception needs a written reason and
   tests. There is one, in the CLI: setting `RAYON_NUM_THREADS` at startup, the
   only way to tell candle how many threads to use.
+
+- **Browser view:** `phineas view` checks a scan against its checksum, then serves the page
+  and that scan on 127.0.0.1 only. Requests that name another host are refused, so that a
+  website cannot read the scan through its own name.
+  - **The built page is in git** and becomes part of the program, so nobody needs Node to
+    install phineas. A Rust test fails if the page is older than its source.
+  - **One texture, not one object for each neuron.** Each layer is one rectangle, and all
+    of them are one draw call. A neuron's place depends only on its layer and index.
+  - **The strongest neuron wins.** Sheets are clear, and a pixel shows the strongest of all
+    neurons behind it. Colours never mix, so each one can be read from the legend. To make
+    this fast from far away, each sheet is stored with smaller copies that keep the
+    strongest value.
+  - **Parallel projection,** so that every sheet has the same size on the screen.
+  - **Several frames:** the page gets a list of frames, which are recordings of the same
+    neurons on the same prompts. There is one today. A later version can show checkpoints
+    of a fine-tuned model without moving any neuron.
 
 ## Open
 

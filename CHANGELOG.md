@@ -32,6 +32,9 @@ Nothing has been released yet.
   were met. Its limits: subtraction fell from 92.0% to 11.3%, a different group of 117
   neurons took sums to 21.7%, the frozen random controls were weak where the answer is
   written, and it covers one model and two-digit numbers only.
+- `phineas view`, which opens a scan in the browser: every neuron in 3D, a flat map of one
+  layer, exact values, and the chosen 117 with their held-out result and its limits. It is
+  a first version.
 - Stub commands `map` and `ablate`. Each one exits with a "not implemented yet"
   error.
 - Developer scripts in `tools/reference/` that save reference outputs from the

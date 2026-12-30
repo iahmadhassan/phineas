@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>phineas</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 8 240 240'%3E%3Ccircle cx='128' cy='128' r='73' fill='none' stroke='%2317212a' stroke-width='24'/%3E%3Cpath d='M66 236L176 12L188 18L82 244Z' fill='%2317212a'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>
+        <svg viewBox="8 8 240 240" aria-hidden="true">
+          <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+            <path fill="#fff" d="M0 0H256V256H0Z" />
+            <path d="M52.4 249.78L174.82-6.59L196.69 3.14L88.09 265.67Z" />
+          </mask>
+          <circle cx="128" cy="128" r="73" fill="none" stroke="currentColor" stroke-width="22" mask="url(#cut)" />
+          <path d="M68.79 235.18L173.97 14.92L181.28 18.17L87.97 243.72Z" fill="currentColor" />
+        </svg>
+        phineas
+      </h1>
+      <label class="field" for="prompt">Prompt <select id="prompt"></select></label>
+      <fieldset class="field choices" id="measures">
+        <legend>Value</legend>
+      </fieldset>
+      <div class="field">
+        <label><input type="checkbox" id="top-on" /> Only the top</label>
+        <input type="number" id="top" min="1" value="1000" aria-label="How many of the largest neurons to show" />
+      </div>
+      <form class="field" id="find-form">
+        <label for="find">Find</label>
+        <input id="find" placeholder="3/2247" autocomplete="off" spellcheck="false" aria-describedby="find-problem" />
+        <p id="find-problem" role="alert" hidden></p>
+      </form>
+      <label class="field" id="chosen-field"><input type="checkbox" id="chosen-on" /> <i class="ring"></i> The chosen 117</label>
+    </header>
+
+    <main>
+      <aside id="evidence" aria-label="The chosen 117" hidden></aside>
+
+      <section id="stage" aria-label="All layers in 3D">
+        <div id="view">
+          <canvas id="stack" role="img" aria-label="All layers as sheets in 3D. The flat map shows the same values."></canvas>
+          <div id="layer-names" aria-hidden="true"></div>
+          <div id="title">
+            <p id="model"></p>
+            <p id="size"></p>
+          </div>
+          <div id="view-actions">
+            <button id="reset" type="button">Reset view</button>
+          </div>
+          <p id="hint">
+            <span class="mouse">Drag to turn, right-drag to move, scroll to zoom</span>
+            <span class="touch">Drag to turn, use two fingers to move and zoom</span>
+          </p>
+          <div id="problem" role="alert" hidden></div>
+        </div>
+        <footer id="legend" aria-label="Legend">
+          <div id="legend-scale">
+            <p id="legend-title"></p>
+            <canvas id="ramp" height="1"></canvas>
+            <div id="ticks"></div>
+          </div>
+          <ul id="keys"></ul>
+          <div id="range">
+            <label>Colour range covers
+              <select id="coverage">
+                <option value="0.99">99%</option>
+                <option value="0.995" selected>99.5%</option>
+                <option value="0.999">99.9%</option>
+                <option value="1">100%</option>
+              </select>
+              of neurons</label>
+            <label><input type="checkbox" id="hold" /> Keep this range for other prompts</label>
+          </div>
+        </footer>
+      </section>
+
+      <aside id="side" aria-label="One layer and one neuron">
+        <section id="layer">
+          <div id="layer-bar">
+            <h2><label for="layer-number">Layer</label></h2>
+            <button id="layer-down" type="button" aria-label="Previous layer">&minus;</button>
+            <input type="number" id="layer-number" min="0" value="0" />
+            <button id="layer-up" type="button" aria-label="Next layer">+</button>
+            <label id="only-field"><input type="checkbox" id="only" /> Show it alone in 3D</label>
+          </div>
+          <div id="map">
+            <div id="rows" aria-hidden="true"></div>
+            <canvas id="heatmap" tabindex="0" role="application"></canvas>
+          </div>
+          <p class="note" id="place-note"></p>
+        </section>
+        <section id="neuron">
+          <div id="neuron-head" aria-live="polite"></div>
+          <div id="neuron-more"></div>
+        </section>
+      </aside>
+    </main>
+    <div id="tip" hidden></div>
+    <noscript>This page needs JavaScript. It loads nothing from the internet.</noscript>
+  </body>
+</html>

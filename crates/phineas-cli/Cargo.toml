@@ -16,7 +16,9 @@ path = "src/main.rs"
 clap.workspace = true
 indicatif.workspace = true
 num_cpus.workspace = true
+open.workspace = true
 phineas-core.workspace = true
+phineas-view.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

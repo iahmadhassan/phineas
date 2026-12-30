@@ -114,6 +114,22 @@ print(last.shape)  # (2, 24, 4864): prompt, layer, neuron
 `scan` warns about prompts over 270 tokens, because results at that length are not
 verified yet.
 
+## Look at a scan
+
+```bash
+cargo run --release -- view results/raw/first-scan
+```
+
+This opens a page in your browser with every neuron of the scan: one sheet for each layer in
+3D, and a flat map of the layer you pick. Click a neuron, or type `3/2247` in Find, for its
+exact value and where it is stored. Colours reach 99.5% of the neurons, and larger values are
+marked, so that a few extreme ones do not hide the rest. A neuron's place in a sheet is only
+its index and has no natural meaning.
+
+The page works offline, needs WebGL 2 for the 3D part, and can be opened only from your
+computer. It is an early version. It shows recorded values, which do not say what a neuron is
+for.
+
 ## How it works
 
 A neuron's value is `act(gate_proj(x)) * up_proj(x)`, the number that enters `down_proj`.
@@ -169,7 +185,7 @@ second look at the same questions would no longer be a fair test.
 - [x] Publish the first result, positive or negative
 - [ ] Choose neurons from the recordings (`phineas map`, now a stub)
 - [ ] Test them against random controls (`phineas ablate`, now a stub)
-- [ ] Browser view with a 3D map and a 2D heatmap
+- [x] Browser view of a scan, first version (`phineas view`)
 - [ ] Later: check prompts over 270 tokens, comparing Rust with an f64 run on new texts
 
 It runs Qwen2 models only. The CPU is the default, and an NVIDIA GPU is optional.
@@ -189,7 +205,8 @@ the numbers and what to do when something fails are in [docs/GPU.md](docs/GPU.md
 ```text
 crates/phineas-core   library: model, recording, scoring, ablation, statistics
 crates/phineas-cli    the phineas command
-docs/                 methods, design and principles for the later browser view
+crates/phineas-view   the page that `phineas view` opens, and its local server
+docs/                 methods, design and principles for the browser view
 results/              small result files, as JSON
 tools/                Python scripts for reference data, prompts and the figure
 ```

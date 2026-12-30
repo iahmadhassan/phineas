@@ -15,6 +15,9 @@ pytorch_model*.bin
 # Large result files. Small JSON summaries elsewhere in results/ are committed.
 /results/raw/
 
+# Packages for changing the page of `phineas view`
+node_modules/
+
 # Python environment for tools/reference
 .venv/
 __pycache__/

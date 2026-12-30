@@ -5,8 +5,10 @@
     reason = "a test should stop at the first surprise"
 )]
 
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpStream;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 use serde_json::Value;
 
@@ -190,6 +192,48 @@ fn scan_does_not_replace_results_without_force() {
     let forced = scan_tiny(dir.path(), &["--threads", "2", "--force"]);
     assert!(forced.status.success());
     assert_eq!(read(dir.path()).1["settings"]["threads"], 2);
+}
+
+#[test]
+fn view_shows_what_scan_wrote() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("scan");
+    assert!(scan_tiny(&out, &[]).status.success());
+
+    let mut view = command(&["view", &text(&out), "--no-open"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(view.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let (_, address) = line.trim().split_once(" at http://").unwrap();
+    let address = address.trim_end_matches('/');
+    let mut stream = TcpStream::connect(address).unwrap();
+    let request = format!(
+        "GET /data/values/0/last/0 HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n"
+    );
+    stream.write_all(request.as_bytes()).unwrap();
+    let mut reply = Vec::new();
+    stream.read_to_end(&mut reply).unwrap();
+    view.kill().unwrap();
+    view.wait().unwrap();
+
+    let (arrays, manifest) = read(&out);
+    let model = &manifest["model"];
+    let neurons = model["layers"].as_u64().unwrap() * model["neurons_per_layer"].as_u64().unwrap();
+    let values = &reply[reply.len() - 4 * usize::try_from(neurons).unwrap()..];
+    assert!(reply.starts_with(b"HTTP/1.1 200 OK"));
+    assert!(arrays.windows(values.len()).any(|part| part == values));
+}
+
+#[test]
+fn view_reports_a_wrong_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = phineas(&["view", &text(dir.path()), "--no-open"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr(&output).contains("there is no scan in"));
 }
 
 #[test]

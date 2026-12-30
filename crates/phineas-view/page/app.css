@@ -1,0 +1,625 @@
+@font-face {
+  font-family: B612;
+  src: url("/b612.woff2") format("woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: B612;
+  src: url("/b612-bold.woff2") format("woff2");
+  font-weight: 700;
+}
+
+/* The only colours are the ones that stand for a value, and the ring of the chosen 117.
+   Everything else is ink on glass. */
+:root {
+  --glass: #f4f6f5;
+  --paper: #fdfefe;
+  --ink: #17212a;
+  --soft: #56636b;
+  --line: #d2d9d8;
+  --control: #7c898e;
+  --chosen: #007870;
+  color-scheme: light;
+  font: 400 13px/1.5 B612, Verdana, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 700;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+canvas:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input:not([type="checkbox"], [type="radio"]) {
+  height: 28px;
+  padding: 0 9px;
+  background: var(--paper);
+  border: 1px solid var(--control);
+  border-radius: 3px;
+}
+button {
+  cursor: pointer;
+}
+button:hover,
+select:hover {
+  border-color: var(--ink);
+}
+button:active {
+  background: var(--line);
+}
+button:disabled {
+  color: var(--control);
+  border-color: var(--line);
+  cursor: default;
+}
+input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--ink);
+  vertical-align: -3px;
+}
+label:has(input[type="checkbox"]) {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Controls */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--line);
+}
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+}
+h1 svg {
+  width: 24px;
+  height: 24px;
+}
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#prompt {
+  width: 268px;
+  text-overflow: ellipsis;
+}
+#top {
+  width: 86px;
+}
+#find {
+  width: 104px;
+}
+#find-problem {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  padding: 6px 10px;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 3px;
+}
+.choices {
+  padding: 0;
+  border: 0;
+  gap: 0;
+}
+.choices legend {
+  float: left;
+  padding: 0 8px 0 0;
+}
+.choices label {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--control);
+  margin-left: -1px;
+  cursor: pointer;
+}
+.choices label:first-of-type {
+  border-radius: 3px 0 0 3px;
+}
+.choices label:last-of-type {
+  border-radius: 0 3px 3px 0;
+}
+.choices input {
+  position: absolute;
+  opacity: 0;
+}
+.choices label:has(:checked) {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.choices label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  z-index: 1;
+}
+#chosen-field:has(:disabled),
+#only-field:has(:disabled) {
+  color: var(--soft);
+  opacity: 0.6;
+}
+.choices label:has(:disabled) {
+  color: var(--control);
+  cursor: default;
+}
+.ring {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--chosen);
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+/* Three columns: evidence (only when asked for), the stack, one layer. */
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+main:has(#evidence:not([hidden])) {
+  grid-template-columns: 366px minmax(0, 1fr) auto;
+}
+aside {
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+}
+#side {
+  width: 460px;
+  border-left: 1px solid var(--line);
+}
+#evidence {
+  border-right: 1px solid var(--line);
+}
+
+#stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+#view {
+  position: relative;
+  overflow: hidden;
+  background: var(--glass);
+}
+#stack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+#stack:active {
+  cursor: grabbing;
+}
+/* Words on the glass keep a clear ground, like the label on a slide. */
+#title,
+#hint {
+  position: absolute;
+  padding: 4px 9px;
+  background: rgb(244 246 245 / 0.92);
+  border-radius: 3px;
+  pointer-events: none;
+}
+#title {
+  top: 10px;
+  left: 9px;
+  max-width: calc(100% - 126px); /* Room for the reset button. */
+}
+#model {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#size,
+#hint {
+  color: var(--soft);
+}
+#view-actions {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+}
+#hint {
+  right: 8px;
+  bottom: 6px;
+  font-size: 12px;
+}
+#layer-names span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--soft);
+  pointer-events: none;
+  white-space: nowrap;
+}
+#layer-names .selected {
+  z-index: 1;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 2px;
+}
+#layer-names .pin {
+  z-index: 1;
+  padding: 0 4px;
+  color: var(--ink);
+  background: rgb(253 254 254 / 0.88);
+  border-radius: 2px;
+}
+#problem {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  padding: 24px;
+  background: var(--glass);
+}
+#problem p {
+  max-width: 52ch;
+}
+#problem p:first-child {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Legend */
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 24px;
+  padding: 11px 18px 13px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+#legend-scale {
+  flex: 0 1 300px;
+}
+#legend-title {
+  margin-bottom: 5px;
+}
+#ramp {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border: 1px solid var(--line);
+}
+#ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+#keys {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+  flex: 1 1 260px;
+  max-width: 60ch;
+}
+#keys li {
+  display: flex;
+  gap: 8px;
+}
+.swatch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+}
+.swatch::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  background: #f7f7f7;
+  border-radius: 50%;
+}
+.swatch.minus::after {
+  width: 7px;
+  height: 2px;
+  border-radius: 0;
+}
+.swatch.plain::after {
+  content: none;
+}
+#range {
+  display: grid;
+  gap: 5px;
+  margin-left: auto;
+}
+#range select {
+  height: 24px;
+  padding: 0 4px;
+}
+
+/* One layer */
+#layer-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+#layer-bar h2 {
+  margin-right: 4px;
+  font-size: 15px;
+}
+#layer-bar button {
+  width: 28px;
+  padding: 0;
+}
+#layer-number {
+  width: 58px;
+  text-align: center;
+  appearance: textfield;
+}
+#layer-number::-webkit-inner-spin-button {
+  display: none;
+}
+#only-field {
+  margin-left: auto;
+}
+#map {
+  display: grid;
+  grid-template-columns: 34px auto;
+  justify-content: start;
+}
+#rows {
+  position: relative;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--soft);
+}
+#rows span {
+  position: absolute;
+  right: 6px;
+}
+#heatmap {
+  position: relative;
+  cursor: crosshair;
+}
+.note {
+  max-width: 62ch;
+  color: var(--soft);
+  font-size: 12px;
+}
+#place-note {
+  margin: 9px 0 0;
+}
+
+/* One neuron */
+#neuron {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+#neuron {
+  position: relative;
+}
+#neuron-more button {
+  position: absolute;
+  top: 9px;
+  right: 0;
+}
+#neuron h2 {
+  font-size: 15px;
+}
+.reading {
+  margin: 4px 0 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+dl {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 3px 12px;
+  margin-top: 9px;
+}
+dt {
+  color: var(--soft);
+}
+dd {
+  overflow-wrap: anywhere;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 4px 0;
+  text-align: right;
+  font-weight: 400;
+  vertical-align: bottom;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+thead th {
+  color: var(--soft);
+  font-size: 11px;
+  line-height: 1.35;
+  padding-left: 9px;
+}
+thead th:first-child {
+  padding-left: 0;
+}
+tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+/* Evidence */
+#evidence h2 {
+  font-size: 15px;
+}
+#evidence > * + * {
+  margin-top: 11px;
+}
+#evidence tbody td:nth-child(3) {
+  font-weight: 700;
+}
+#evidence ul {
+  display: grid;
+  gap: 5px;
+  padding-left: 17px;
+}
+#evidence li::marker {
+  color: var(--soft);
+}
+
+#tip {
+  position: fixed;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  padding: 3px 8px;
+  font-size: 12px;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 3px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .mouse {
+    display: none;
+  }
+  .touch {
+    display: inline;
+  }
+}
+
+@media (max-width: 1500px) {
+  header {
+    column-gap: 14px;
+  }
+  #prompt {
+    width: 208px;
+  }
+  /* Two columns: the colours, and what is special about them. */
+  #legend-scale {
+    flex-basis: 250px;
+  }
+  #keys {
+    flex-basis: 230px;
+  }
+}
+@media (max-width: 1300px) {
+  #prompt {
+    width: 176px;
+  }
+  #top {
+    width: 72px;
+  }
+  #find {
+    width: 88px;
+  }
+  #range {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+}
+
+@media (max-width: 1000px) {
+  body {
+    height: auto;
+    overflow: auto;
+  }
+  main,
+  main:has(#evidence:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #stage {
+    order: -1;
+  }
+  #view {
+    height: 50vh;
+  }
+  #side,
+  #evidence {
+    width: auto;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  #range {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .choices {
+    flex-wrap: wrap;
+  }
+  .choices legend {
+    width: 100%;
+  }
+  .choices label {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}

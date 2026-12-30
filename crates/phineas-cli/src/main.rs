@@ -4,6 +4,7 @@
 
 mod scan;
 mod threads;
+mod view;
 
 use std::process::ExitCode;
 
@@ -23,6 +24,8 @@ struct Cli {
 enum Command {
     /// Run the model on prompts and record its MLP neurons
     Scan(scan::Args),
+    /// Explore a scan in the browser, in 3D and 2D
+    View(view::Args),
     /// Work out which neurons respond to what, from a scan (not implemented yet)
     Map,
     /// Switch neurons off and compare with random controls (not implemented yet)
@@ -32,6 +35,7 @@ enum Command {
 fn run(command: &Command) -> CommandResult {
     let feature = match command {
         Command::Scan(args) => return scan::run(args),
+        Command::View(args) => return view::run(args),
         Command::Map => "map",
         Command::Ablate => "ablate",
     };

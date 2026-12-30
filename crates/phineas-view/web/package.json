@@ -1,0 +1,26 @@
+{
+  "name": "phineas-view",
+  "private": true,
+  "description": "The page that `phineas view` serves. Only people who change it need Node.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc && node --test",
+    "browser": "node browser/check.mjs",
+    "speed": "node browser/speed.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/b612": "6.0.0",
+    "@types/three": "0.188.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2"
+  }
+}

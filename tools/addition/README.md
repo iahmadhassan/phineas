@@ -82,6 +82,10 @@ For other steps on Linux, keep a mistake from using all memory by putting this i
 
     python3 tools/addition/plot_held_out.py
 
+The list of the chosen 117 and the numbers that `phineas view` shows with it:
+
+    python3 tools/addition/export_view.py
+
 This draws `results/addition/held-out.json` for the main README, in a light and a dark
 version. It needs only Python and works out nothing new.
 

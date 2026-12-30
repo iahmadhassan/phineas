@@ -1,7 +1,7 @@
 # UI principles
 
-**Status: no UI exists.** Work on it starts only after the ablation experiment
-has a result. These rules will apply then.
+**Status: `phineas view` is a first version.** These rules apply to it and to
+everything that is added to it.
 
 The view is a scientific instrument. Its job is to let someone read a value
 correctly and check it.

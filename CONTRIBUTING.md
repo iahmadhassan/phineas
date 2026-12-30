@@ -24,6 +24,9 @@ If you change how the model runs, also compare it with the real reference, as
 described in [tools/reference](tools/reference/README.md). CI has no GPU, so if you have an
 NVIDIA one, run `tools/check_gpu.sh` too. See [docs/GPU.md](docs/GPU.md).
 
+The page of `phineas view` is written in TypeScript. Only if you change it do you need Node.
+See [crates/phineas-view/web](crates/phineas-view/web/README.md).
+
 ## Code
 
 - `phineas-core` must never depend on the CLI or the UI.
