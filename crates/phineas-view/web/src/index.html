@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>phineas</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8 8 240 240'%3E%3Ccircle cx='128' cy='128' r='73' fill='none' stroke='%2317212a' stroke-width='24'/%3E%3Cpath d='M66 236L176 12L188 18L82 244Z' fill='%2317212a'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="/app.css" />
-    <script type="module" src="/app.js"></script>
+    <!-- Every address is relative, because the page is behind a secret path. -->
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
   </head>
   <body>
     <header>
@@ -21,77 +22,111 @@
         </svg>
         phineas
       </h1>
-      <label class="field" for="prompt">Prompt <select id="prompt"></select></label>
-      <fieldset class="field choices" id="measures">
-        <legend>Value</legend>
-      </fieldset>
-      <div class="field">
-        <label><input type="checkbox" id="top-on" /> Only the top</label>
-        <input type="number" id="top" min="1" value="1000" aria-label="How many of the largest neurons to show" />
-      </div>
-      <form class="field" id="find-form">
-        <label for="find">Find</label>
-        <input id="find" placeholder="3/2247" autocomplete="off" spellcheck="false" aria-describedby="find-problem" />
+      <p id="about"><strong id="model"></strong> <span id="size" class="quiet"></span></p>
+      <form id="find-form">
+        <label for="find">Find a neuron</label>
+        <input id="find" placeholder="layer/number, like 3/2247" autocomplete="off" spellcheck="false" aria-describedby="find-problem" />
         <p id="find-problem" role="alert" hidden></p>
       </form>
-      <label class="field" id="chosen-field"><input type="checkbox" id="chosen-on" /> <i class="ring"></i> The chosen 117</label>
+      <button id="help" type="button" aria-haspopup="dialog">How to read this</button>
     </header>
 
     <main>
-      <aside id="evidence" aria-label="The chosen 117" hidden></aside>
+      <aside id="choose" aria-label="Choose what to show">
+        <section>
+          <h2><label for="prompt">What the model read</label></h2>
+          <select id="prompt"></select>
+          <div id="reading-box">
+            <p id="prompt-text" dir="auto"></p>
+            <button id="prompt-all" type="button" class="plain" aria-expanded="false" hidden>Show all</button>
+          </div>
+          <p class="quiet" id="prompt-size"></p>
+        </section>
+        <section>
+          <h2 id="measures-title">What to show</h2>
+          <div id="measures" role="radiogroup" aria-labelledby="measures-title"></div>
+          <div class="line">
+            <label><input type="checkbox" id="top-on" /> Only the strongest</label>
+            <input type="number" id="top" min="1" value="1000" aria-label="How many of the strongest neurons to show" />
+          </div>
+        </section>
+        <section>
+          <h2 id="compare-title">Colour</h2>
+          <div id="compare" role="radiogroup" aria-labelledby="compare-title">
+            <label class="choice"><input type="radio" name="compare" value="model" checked /> Compare across the model</label>
+            <label class="choice"><input type="radio" name="compare" value="layer" /> Compare within each layer</label>
+          </div>
+          <div class="line">
+            <label for="coverage">Scale covers</label>
+            <select id="coverage">
+              <option value="0.99">99%</option>
+              <option value="0.995" selected>99.5%</option>
+              <option value="0.999">99.9%</option>
+              <option value="1">100%</option>
+            </select>
+            <span>of neurons</span>
+          </div>
+          <div class="line">
+            <label><input type="checkbox" id="hold" /> Keep this scale for other prompts</label>
+          </div>
+        </section>
+        <section id="experiment">
+          <h2>The addition experiment</h2>
+          <p class="quiet" id="experiment-help"></p>
+          <label class="line" id="chosen-field">
+            <input type="checkbox" role="switch" id="chosen-on" />
+            <span><i class="ring"></i> <span id="chosen-words">Show the result and mark them</span></span>
+          </label>
+          <div id="evidence" hidden></div>
+        </section>
+      </aside>
 
-      <section id="stage" aria-label="All layers in 3D">
+      <section id="see" aria-labelledby="title">
+        <div id="heading">
+          <h2 id="title"></h2>
+          <p id="subtitle" class="quiet"></p>
+        </div>
         <div id="view">
-          <canvas id="stack" role="img" aria-label="All layers as sheets in 3D. The flat map shows the same values."></canvas>
-          <div id="layer-names" aria-hidden="true"></div>
-          <div id="title">
-            <p id="model"></p>
-            <p id="size"></p>
+          <canvas id="stack" role="img" aria-label="All layers as sheets in 3D. The flat view shows the same values."></canvas>
+          <div id="labels" aria-hidden="true">
+            <svg id="direction"><path /></svg>
           </div>
-          <div id="view-actions">
-            <button id="reset" type="button">Reset view</button>
-          </div>
-          <p id="hint">
-            <span class="mouse">Drag to turn, right-drag to move, scroll to zoom</span>
-            <span class="touch">Drag to turn, use two fingers to move and zoom</span>
-          </p>
           <div id="problem" role="alert" hidden></div>
         </div>
+        <div id="tools">
+          <label id="only-field"><input type="checkbox" id="only" /> <span id="only-words"></span></label>
+          <label id="spread-field">Spread sheets <input type="range" id="spread" min="0" max="100" /></label>
+          <p class="quiet" id="hint">
+            <span class="mouse">Drag to turn<span class="wide">, scroll to zoom</span></span>
+            <span class="touch">Drag to turn, pinch to zoom</span>
+          </p>
+          <button id="reset" type="button">Reset view</button>
+        </div>
         <footer id="legend" aria-label="Legend">
-          <div id="legend-scale">
-            <p id="legend-title"></p>
+          <p id="legend-title"></p>
+          <div id="scale">
+            <div id="ends"></div>
             <canvas id="ramp" height="1"></canvas>
             <div id="ticks"></div>
           </div>
           <ul id="keys"></ul>
-          <div id="range">
-            <label>Colour range covers
-              <select id="coverage">
-                <option value="0.99">99%</option>
-                <option value="0.995" selected>99.5%</option>
-                <option value="0.999">99.9%</option>
-                <option value="1">100%</option>
-              </select>
-              of neurons</label>
-            <label><input type="checkbox" id="hold" /> Keep this range for other prompts</label>
-          </div>
+          <p class="quiet" id="caution"></p>
         </footer>
       </section>
 
-      <aside id="side" aria-label="One layer and one neuron">
+      <aside id="inspect" aria-label="One layer and one neuron">
         <section id="layer">
           <div id="layer-bar">
-            <h2><label for="layer-number">Layer</label></h2>
+            <h2 id="layer-title"></h2>
             <button id="layer-down" type="button" aria-label="Previous layer">&minus;</button>
-            <input type="number" id="layer-number" min="0" value="0" />
+            <input type="number" id="layer-number" min="0" value="0" aria-label="Layer" />
             <button id="layer-up" type="button" aria-label="Next layer">+</button>
-            <label id="only-field"><input type="checkbox" id="only" /> Show it alone in 3D</label>
           </div>
           <div id="map">
             <div id="rows" aria-hidden="true"></div>
             <canvas id="heatmap" tabindex="0" role="application"></canvas>
           </div>
-          <p class="note" id="place-note"></p>
+          <p class="quiet" id="order"></p>
         </section>
         <section id="neuron">
           <div id="neuron-head" aria-live="polite"></div>
@@ -99,7 +134,50 @@
         </section>
       </aside>
     </main>
-    <div id="tip" hidden></div>
+
+    <div id="tip" hidden><strong id="tip-name"></strong><span id="tip-value"></span></div>
+
+    <div id="guide-target" hidden></div>
+    <div id="guide" role="dialog" aria-labelledby="guide-title" aria-describedby="guide-text" hidden>
+      <h2 id="guide-title"></h2>
+      <p id="guide-text"></p>
+      <div>
+        <span class="quiet" id="guide-count"></span>
+        <button id="guide-skip" type="button" class="plain">Skip</button>
+        <button id="guide-next" type="button" class="main"></button>
+      </div>
+    </div>
+
+    <dialog id="reference" aria-labelledby="reference-title">
+      <form method="dialog">
+        <h2 id="reference-title">How to read this</h2>
+        <button id="again" type="button">Show the short guide</button>
+        <button aria-label="Close">Close</button>
+      </form>
+      <div id="reference-text">
+        <h3>What you see</h3>
+        <p>A language model reads text in layers. <strong>Each sheet is one layer.</strong> Text goes in at layer 0, and the answer, the model's next word, comes out after the last one.</p>
+        <p><strong>Each square is one neuron</strong> of a layer's MLP, the part between two attention steps. For every token, or piece of text, it passes on one number: its activation. The flat view on the right shows one sheet from the front.</p>
+        <p>Neurons are in number order. That two squares are side by side means nothing else.</p>
+
+        <h3>What the colours mean</h3>
+        <p><strong>Darker is stronger,</strong> which means farther from zero. With a sign, violet is positive and orange is negative.</p>
+        <p>A few neurons are extremely strong. So that they do not make all others look pale, the scale covers 99.5% of the neurons. The rest are off the scale: darkest of all. From close up they have a light dot, or a light dash if they are negative.</p>
+        <p>Where sheets overlap, you see the strongest neuron, never a mix. The flat view has no overlap, so it is better for reading.</p>
+        <p>Late layers often look darkest. <strong>Compare within each layer</strong> gives each one its own scale. Its strong neurons then stand out, but colours of different layers cannot be compared.</p>
+
+        <h3>What to be careful with</h3>
+        <p><strong>Strong does not mean important.</strong> A model can work in exactly the same way with other sizes and signs inside it, so size alone does not show what matters, and a sign alone means nothing. To learn that, switch neurons off and see what the model can no longer do, as in the addition experiment.</p>
+        <p>A scan is a single run, so its values have no uncertainty to show.</p>
+
+        <h3>The four values</h3>
+        <dl id="reference-values"></dl>
+        <p>The averages leave out the first token, where a few neurons are extremely strong whatever the text is.</p>
+
+        <h3>Mouse and keys</h3>
+        <p>Drag to turn, right-drag to move, and scroll to zoom. Click a square to select it, and press Escape to clear it. In the flat view, arrow keys move from square to square, and Page Up and Page Down change the layer. Press / to find a neuron.</p>
+      </div>
+    </dialog>
     <noscript>This page needs JavaScript. It loads nothing from the internet.</noscript>
   </body>
 </html>

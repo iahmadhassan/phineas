@@ -83,7 +83,7 @@ console.log("neurons   view       frames/s   median ms   slowest 1% ms   frames 
 for (const [name, where] of [["116,736", folder], ["500,000", temporary]]) {
   const server = await serve(program, where);
   const { browser, page } = await open(server.url, { headless: false, width: 1880, height: 940, args });
-  await page.waitForSelector("#legend-title:not(:empty)");
+  await page.waitForSelector("#see[data-shown]");
   if (where === folder) {
     console.log(
       await page.evaluate(() => {

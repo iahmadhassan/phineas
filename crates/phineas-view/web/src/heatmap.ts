@@ -1,6 +1,6 @@
 import type { Grid } from "./grid.ts";
 import { neuronAt } from "./grid.ts";
-import { GLASS, TABLE, css, isBeyond, tableIndex } from "./scale.ts";
+import { GLASS, MARK_FROM, TABLE, css, isBeyond, tableIndex } from "./scale.ts";
 import type { Scale } from "./scale.ts";
 import { FAINT } from "./stack.ts";
 import { strongestIn } from "./strongest.ts";
@@ -51,6 +51,11 @@ export class Heatmap {
   /** Height of a row in CSS pixels. */
   get rowHeight(): number {
     return this.#cell / this.#ratio;
+  }
+
+  /** Whether values beyond the range have a light mark at this size. */
+  get hasMarks(): boolean {
+    return this.#cell >= MARK_FROM;
   }
 
   /** The neuron at a point, in CSS pixels from the top left corner of the canvas. */
@@ -104,7 +109,7 @@ export class Heatmap {
     context.putImageData(image, room, room);
     context.save();
     context.translate(room, room);
-    if (cell >= 5) this.#dots(context, picture);
+    if (this.hasMarks) this.#dots(context, picture);
     this.#marks(context, picture);
     context.restore();
   }

@@ -108,15 +108,25 @@ only displays saved results.
 - **Browser view:** `phineas view` checks a scan against its checksum, then serves the page
   and that scan on 127.0.0.1 only. Requests that name another host are refused, so that a
   website cannot read the scan through its own name.
+  - **A secret address.** Every account on a computer can connect to 127.0.0.1, so all paths
+    start with 128 random bits, new at each start. Other accounts can also see the arguments
+    of running programs. So the browser gets a file that only the user can read, and that
+    file leads to the address. It is deleted after a minute. If phineas is stopped sooner,
+    the file stays, but its address no longer works.
+  - **The texts of the prompts** are not in a scan, only a checksum of their file.
+    `--prompts` adds them if the checksum is the same.
   - **The built page is in git** and becomes part of the program, so nobody needs Node to
     install phineas. A Rust test fails if the page is older than its source.
   - **One texture, not one object for each neuron.** Each layer is one rectangle, and all
     of them are one draw call. A neuron's place depends only on its layer and index.
   - **The strongest neuron wins.** Sheets are clear, and a pixel shows the strongest of all
-    neurons behind it. Colours never mix, so each one can be read from the legend. To make
-    this fast from far away, each sheet is stored with smaller copies that keep the
-    strongest value.
+    neurons behind it. Colours never mix, so each one can be read from the legend. If each
+    layer has its own scale, strength is measured on that scale. To make this fast from far
+    away, each sheet is stored with smaller copies that keep the strongest value.
   - **Parallel projection,** so that every sheet has the same size on the screen.
+  - **Only useful directions.** The stack stays on the screen while it turns. It does not
+    turn edge on, where neurons would be invisible, or show its back, where a sheet would be
+    the mirror image of the flat view.
   - **Several frames:** the page gets a list of frames, which are recordings of the same
     neurons on the same prompts. There is one today. A later version can show checkpoints
     of a fine-tuned model without moving any neuron.
@@ -125,3 +135,10 @@ only displays saved results.
 
 - How to store every token's activations, if an experiment needs them. One token
   is about 467 KB.
+- Weak points of `phineas view`:
+  - Where sheets overlap in 3D, it is hard to tell which layer a ring belongs to.
+  - "Answer comes out" marks the direction, but a scan does not hold the answer.
+  - "First token" and "Last token" do not say which token that is.
+  - Values just above the scale and far above it look the same.
+  - At 1280 x 720, most limits of the addition experiment are below the edge of the window.
+  - At 200% zoom, the second step of the guide covers part of the flat view.

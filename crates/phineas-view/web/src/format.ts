@@ -14,12 +14,12 @@ function plain(text: string): string {
   return minus(number);
 }
 
-/** Three significant digits, for legends and hints. Never used for a neuron's own value. */
+/** Three significant digits. Zeros at the end stay, because they say how exact it is. */
 export function short(value: number): string {
   if (value === 0) return "0";
-  const size = Math.abs(value);
-  if (size >= 1000) return minus(count(Math.round(value)));
-  return minus(String(Number(value.toPrecision(3))));
+  const rounded = value.toPrecision(3);
+  if (Math.abs(Number(rounded)) >= 1000) return minus(count(Math.round(value)));
+  return minus(rounded);
 }
 
 export function count(value: number): string {
@@ -46,4 +46,18 @@ export function parseNeuron(
   if (layer >= layers) return { problem: `Layers go from 0 to ${layers - 1}` };
   if (neuron >= neurons) return { problem: `Neurons go from 0 to ${neurons - 1}` };
   return { layer, neuron };
+}
+
+/**
+ * How a neuron compares with others, from how many of them are weaker. The sentence is
+ * never rounded up to "100%", and never says "the strongest" of one that shares its place.
+ */
+export function standing(weaker: number, count: number, others: string): string {
+  if (weaker === count - 1 && count > 1) return `The strongest of ${others}`;
+  if (weaker === 0) return `As weak as the weakest of ${others}`;
+  const share = (100 * weaker) / count;
+  if (share < 1) return `Among the weakest 1% of ${others}`;
+  if (share < 99) return `Stronger than ${Math.round(share)}% of ${others}`;
+  const digits = share < 99.9 ? 10 : 100;
+  return `Stronger than ${Math.floor(share * digits) / digits}% of ${others}`;
 }

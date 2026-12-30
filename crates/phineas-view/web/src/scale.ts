@@ -62,6 +62,7 @@ export class Sizes {
   }
 }
 
+/** The colours of one layer. */
 export interface Scale {
   /** Signed values get two colours that meet at zero. */
   signed: boolean;
@@ -88,6 +89,10 @@ const BEYOND: Record<"negative" | "positive", Colour> = {
   negative: [0x6b, 0x2e, 0x00],
   positive: [0x2a, 0x0a, 0x6a],
 };
+
+/** The smallest square, in pixels of the screen, that gets the light mark of a value beyond
+    the range. On a smaller one, the mark would make it look like an empty box. */
+export const MARK_FROM = 7;
 
 /** Steps on each side of zero. */
 const STEPS = 128;

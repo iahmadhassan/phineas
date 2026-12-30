@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { exact, parseNeuron, short } from "../src/format.ts";
+import { exact, parseNeuron, short, standing } from "../src/format.ts";
 import { gridFor, neuronAt } from "../src/grid.ts";
 import { GLASS, Sizes, TABLE, TABLE_SIZE, scaleFor, tableIndex, toOklab } from "../src/scale.ts";
 import type { Colour } from "../src/scale.ts";
@@ -141,6 +141,35 @@ test("exact values read back as the same f32", () => {
   assert.equal(exact(Math.fround(-30.195983)), "\u221230.195984");
   assert.equal(short(1554.808), "1,555");
   assert.equal(short(0.8362), "0.836");
+  assert.equal(short(-18), "\u221218.0", "zeros at the end say how exact it is");
+  assert.equal(short(999.9), "1,000");
+});
+
+test("the sentence about a neuron never claims too much", () => {
+  assert.equal(standing(21_858, 116_736, "all"), "Stronger than 19% of all");
+  assert.equal(standing(116_735, 116_736, "all"), "The strongest of all");
+  assert.equal(standing(116_734, 116_736, "all"), "Stronger than 99.99% of all");
+  assert.equal(standing(0, 116_736, "all"), "As weak as the weakest of all");
+  assert.equal(standing(1, 116_736, "all"), "Among the weakest 1% of all");
+  assert.equal(standing(0, 1, "all"), "As weak as the weakest of all", "one neuron has nothing to compare with");
+  // In a tie at the top, nobody is the strongest.
+  assert.equal(standing(98, 100, "all"), "Stronger than 98% of all");
+  for (const count of [100, 4864, 116_736]) {
+    for (let weaker = 0; weaker < count; weaker += Math.ceil(count / 5000)) {
+      const share = (100 * weaker) / count;
+      const said = /than ([\d.]+)%/.exec(standing(weaker, count, "all"))?.[1];
+      if (said === undefined) assert.ok(weaker === count - 1 || share < 1, `${weaker} of ${count}`);
+      else assert.ok(Number(said) < 100 && Math.abs(Number(said) - share) <= 0.5 && (share < 99 || Number(said) <= share));
+    }
+  }
+});
+
+test("a layer can have its own scale", () => {
+  const values = Float32Array.from({ length: 2000 }, (_, i) => (i < 1000 ? i / 1000 : i - 1000));
+  const limit = (from: number, to: number) => scaleFor(new Sizes(values.subarray(from, to)), false, 0.99).limit;
+  assert.equal(limit(0, 1000), Math.fround(0.989));
+  assert.equal(limit(1000, 2000), 989);
+  assert.equal(limit(0, 2000), 979);
 });
 
 test("a search for a neuron", () => {

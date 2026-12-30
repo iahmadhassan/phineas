@@ -101,14 +101,28 @@ fn message(folder: &Path) -> String {
     }
 }
 
-/// Starts a server on a free port, and gives back that port.
-fn serve(folder: &Path) -> u16 {
-    let server = Server::bind(Scan::open(folder).unwrap(), 0).unwrap();
+/// A running server: its port, and the secret that starts every path.
+#[derive(Clone)]
+struct Running {
+    port: u16,
+    secret: String,
+}
+
+fn serve(folder: &Path) -> Running {
+    serve_scan(Scan::open(folder).unwrap())
+}
+
+fn serve_scan(scan: Scan) -> Running {
+    let server = Server::bind(scan, 0).unwrap();
     let url = server.url();
-    let port = url.strip_prefix("http://127.0.0.1:").unwrap();
-    let port = port.strip_suffix('/').unwrap().parse().unwrap();
+    let rest = url.strip_prefix("http://127.0.0.1:").unwrap();
+    let (port, secret) = rest.strip_suffix('/').unwrap().split_once('/').unwrap();
+    let running = Running {
+        port: port.parse().unwrap(),
+        secret: secret.to_owned(),
+    };
     std::thread::spawn(move || server.run());
-    port
+    running
 }
 
 struct Reply {
@@ -117,7 +131,13 @@ struct Reply {
     body: Vec<u8>,
 }
 
-fn ask(port: u16, method: &str, path: &str, host: &str) -> Reply {
+/// Asks for a path after the secret.
+fn ask(server: &Running, method: &str, path: &str, host: &str) -> Reply {
+    let path = format!("/{}{path}", server.secret);
+    ask_exactly(server.port, method, &path, host)
+}
+
+fn ask_exactly(port: u16, method: &str, path: &str, host: &str) -> Reply {
     let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
     let request = format!("{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
     stream.write_all(request.as_bytes()).unwrap();
@@ -134,14 +154,14 @@ fn ask(port: u16, method: &str, path: &str, host: &str) -> Reply {
     }
 }
 
-fn get(port: u16, path: &str) -> Reply {
-    ask(port, "GET", path, &format!("127.0.0.1:{port}"))
+fn get(server: &Running, path: &str) -> Reply {
+    ask(server, "GET", path, &format!("127.0.0.1:{}", server.port))
 }
 
 #[test]
 fn values_come_from_the_right_place_in_the_file() {
     let folder = good_scan();
-    let port = serve(folder.path());
+    let server = serve(folder.path());
     for (array, name) in ["mean_abs", "mean", "first", "last"]
         .into_iter()
         .enumerate()
@@ -153,7 +173,7 @@ fn values_come_from_the_right_place_in_the_file() {
             [Some(0), Some(1), Some(2)]
         };
         for (prompt, row) in rows.into_iter().enumerate() {
-            let reply = get(port, &format!("/data/values/0/{name}/{prompt}"));
+            let reply = get(&server, &format!("/data/values/0/{name}/{prompt}"));
             let Some(row) = row else {
                 assert_eq!(reply.status, 404, "{name} is undefined for prompt {prompt}");
                 continue;
@@ -171,8 +191,8 @@ fn values_come_from_the_right_place_in_the_file() {
 #[test]
 fn the_description_lists_frames_and_rows() {
     let folder = good_scan();
-    let port = serve(folder.path());
-    let about: Value = serde_json::from_slice(&get(port, "/data/scan.json").body).unwrap();
+    let server = serve(folder.path());
+    let about: Value = serde_json::from_slice(&get(&server, "/data/scan.json").body).unwrap();
     assert_eq!(
         (&about["layers"], &about["neurons_per_layer"]),
         (&json!(2), &json!(3))
@@ -194,7 +214,7 @@ fn the_description_lists_frames_and_rows() {
 fn only_the_page_and_the_scan_are_served() {
     let folder = good_scan();
     std::fs::write(folder.path().join("secret.txt"), "secret").unwrap();
-    let port = serve(folder.path());
+    let server = serve(folder.path());
     for (path, kind) in [
         ("/", "text/html"),
         ("/app.js", "text/javascript"),
@@ -202,7 +222,7 @@ fn only_the_page_and_the_scan_are_served() {
         ("/b612.woff2", "font/woff2"),
         ("/licences.txt", "text/plain"),
     ] {
-        let reply = get(port, path);
+        let reply = get(&server, path);
         assert_eq!(reply.status, 200, "{path}");
         assert!(
             reply.headers.contains(&format!("content-type: {kind}")),
@@ -224,10 +244,10 @@ fn only_the_page_and_the_scan_are_served() {
         "/scan.json",
         "/activations.safetensors",
     ] {
-        assert_eq!(get(port, path).status, 404, "{path}");
+        assert_eq!(get(&server, path).status, 404, "{path}");
     }
     assert_eq!(
-        ask(port, "POST", "/", &format!("127.0.0.1:{port}")).status,
+        ask(&server, "POST", "/", &format!("127.0.0.1:{}", server.port)).status,
         405
     );
 }
@@ -235,7 +255,8 @@ fn only_the_page_and_the_scan_are_served() {
 #[test]
 fn other_websites_cannot_read_the_scan() {
     let folder = good_scan();
-    let port = serve(folder.path());
+    let server = serve(folder.path());
+    let port = server.port;
     // A website can make its own name point to 127.0.0.1. The name gives it away.
     for host in [
         "evil.example",
@@ -244,7 +265,7 @@ fn other_websites_cannot_read_the_scan() {
         "",
     ] {
         assert_eq!(
-            ask(port, "GET", "/data/scan.json", host).status,
+            ask(&server, "GET", "/data/scan.json", host).status,
             403,
             "{host}"
         );
@@ -254,12 +275,17 @@ fn other_websites_cannot_read_the_scan() {
         format!("127.0.0.1:{port}:1"),
     ] {
         assert_eq!(
-            ask(port, "GET", "/data/scan.json", &host).status,
+            ask(&server, "GET", "/data/scan.json", &host).status,
             403,
             "{host}"
         );
     }
-    let own = ask(port, "GET", "/data/scan.json", &format!("localhost:{port}"));
+    let own = ask(
+        &server,
+        "GET",
+        "/data/scan.json",
+        &format!("localhost:{port}"),
+    );
     assert_eq!(own.status, 200);
     assert!(
         own.headers
@@ -270,6 +296,95 @@ fn other_websites_cannot_read_the_scan() {
             .contains("cross-origin-resource-policy: same-origin")
     );
     assert!(!own.headers.contains("access-control-allow-origin"));
+}
+
+/// Other accounts on this computer can connect too, and find the port easily.
+#[test]
+fn nothing_is_served_without_the_secret() {
+    let folder = good_scan();
+    let server = serve(folder.path());
+    let secret = &server.secret;
+    let host = format!("127.0.0.1:{}", server.port);
+    assert_eq!(secret.len(), 32, "128 random bits");
+    assert_ne!(*secret, serve(folder.path()).secret, "a new one every time");
+
+    let mut almost = secret.clone();
+    let last = almost.pop().unwrap();
+    let short = almost.clone();
+    almost.push(if last == '0' { '1' } else { '0' });
+    for path in [
+        "/".to_owned(),
+        "//".to_owned(),
+        "/app.js".to_owned(),
+        "/data/scan.json".to_owned(),
+        "/data/values/0/first/0".to_owned(),
+        format!("/{almost}/data/scan.json"),
+        format!("/{short}/data/scan.json"),
+        format!("/{secret}0/data/scan.json"),
+        format!("//{secret}/data/scan.json"),
+        format!("/x/{secret}/data/scan.json"),
+        format!("/data/scan.json?{secret}"),
+    ] {
+        let reply = ask_exactly(server.port, "GET", &path, &host);
+        assert_eq!(reply.status, 403, "{path}");
+        let everything = reply.headers + &String::from_utf8(reply.body).unwrap();
+        assert!(
+            !everything.contains(secret),
+            "an error does not tell the secret"
+        );
+    }
+    assert_eq!(get(&server, "/data/scan.json").status, 200);
+
+    let without_slash = get(&server, "");
+    assert_eq!(without_slash.status, 308);
+    assert!(
+        without_slash
+            .headers
+            .contains(&format!("location: /{secret}/"))
+    );
+}
+
+#[test]
+fn texts_come_only_from_the_file_that_was_scanned() {
+    let lines = [
+        json!({"id": "a", "label": "x", "text": "What is <b>two</b> plus two?"}),
+        json!({"id": "b", "label": "x", "text": "\u{627}\u{631}\u{62f}\u{648}"}),
+        json!({"id": "<b>c</b>", "label": "x", "text": "Line one\nline two"}),
+    ];
+    let file = lines.each_ref().map(Value::to_string).join("\n");
+    let folder = good_scan();
+    let path = folder.path().join("prompts.jsonl");
+    std::fs::write(&path, &file).unwrap();
+
+    let texts = |scan: Scan| {
+        let about = get(&serve_scan(scan), "/data/scan.json").body;
+        let about: Value = serde_json::from_slice(&about).unwrap();
+        about["prompts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["text"].clone())
+            .collect::<Vec<_>>()
+    };
+
+    // This scan does not say which file it was made with.
+    let mut scan = Scan::open(folder.path()).unwrap();
+    let error = scan.add_texts(&path).unwrap_err().to_string();
+    assert!(error.contains("is not the prompts file that this scan was made with"));
+    assert_eq!(texts(scan), [Value::Null, Value::Null, Value::Null]);
+
+    let mut manifest = manifest(&arrays());
+    manifest["prompts_sha256"] = json!(hex(file.as_bytes()));
+    write(folder.path(), &arrays(), &manifest);
+    let mut scan = Scan::open(folder.path()).unwrap();
+    scan.add_texts(&path).unwrap();
+    assert_eq!(texts(scan), lines.map(|line| line["text"].clone()));
+
+    // The same file with one letter changed.
+    std::fs::write(&path, file.replace("plus", "plvs")).unwrap();
+    let mut scan = Scan::open(folder.path()).unwrap();
+    assert!(scan.add_texts(&path).is_err());
+    assert!(scan.add_texts(&folder.path().join("missing")).is_err());
 }
 
 #[test]
@@ -315,6 +430,16 @@ fn a_file_cannot_send_commands_to_the_terminal() {
     write(folder.path(), &bytes, &manifest(&bytes));
     let message = message(folder.path());
     assert!(message.contains("\\u{1b}[2J"), "{message}");
+    assert!(!message.contains(char::is_control), "{message:?}");
+
+    // The id of a repeated prompt is quoted too.
+    let line = json!({"id": "\u{1b}]52;c;eA==\u{7}", "label": "x", "text": "x"}).to_string();
+    let prompts = folder.path().join("prompts.jsonl");
+    std::fs::write(&prompts, format!("{line}\n{line}\n")).unwrap();
+    let good = good_scan();
+    let error = Scan::open(good.path()).unwrap().add_texts(&prompts);
+    let message = error.unwrap_err().to_string();
+    assert!(message.contains("\\u{1b}]52"), "{message}");
     assert!(!message.contains(char::is_control), "{message:?}");
 }
 

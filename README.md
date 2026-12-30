@@ -100,7 +100,8 @@ This writes two files:
 - `activations.safetensors` holds four numbers for each prompt and neuron: the value at
   the first token, the value at the last token, and the mean and mean absolute value over
   every token except the first. That is about 1.9 MB per prompt.
-- `scan.json` records the model, commit hash, settings and prompts.
+- `scan.json` records the model, commit hash and settings, and the id and length of each
+  prompt. It does not hold the texts, only a checksum of the prompts file.
 
 To read them in Python:
 
@@ -117,18 +118,22 @@ verified yet.
 ## Look at a scan
 
 ```bash
-cargo run --release -- view results/raw/first-scan
+cargo run --release -- view results/raw/first-scan --prompts prompts.jsonl
 ```
 
-This opens a page in your browser with every neuron of the scan: one sheet for each layer in
-3D, and a flat map of the layer you pick. Click a neuron, or type `3/2247` in Find, for its
-exact value and where it is stored. Colours reach 99.5% of the neurons, and larger values are
-marked, so that a few extreme ones do not hide the rest. A neuron's place in a sheet is only
-its index and has no natural meaning.
+This opens a page in your browser. Each sheet is a layer, each square is a neuron, and darker
+is stronger. A short guide shows how to read it on your first visit. Click a square, or type
+`3/2247` in Find, to see how that neuron compares with all others, its exact value, and where
+the value is stored. A neuron's place in a sheet is only its number and means nothing else.
 
-The page works offline, needs WebGL 2 for the 3D part, and can be opened only from your
-computer. It is an early version. It shows recorded values, which do not say what a neuron is
-for.
+`--prompts` is optional. It shows the text that the model read, and works only with the same
+file that was scanned.
+
+The page works offline and needs WebGL 2 for the 3D part. Its address holds a new secret each
+time, so other accounts on your computer cannot open it. If your browser cannot open the
+page by itself, which can happen with browsers from Snap or Flatpak, open the address that
+phineas prints. It is an early version. It shows recorded values, and strong does not mean
+important.
 
 ## How it works
 

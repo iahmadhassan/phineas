@@ -200,19 +200,20 @@ fn view_shows_what_scan_wrote() {
     let out = dir.path().join("scan");
     assert!(scan_tiny(&out, &[]).status.success());
 
-    let mut view = command(&["view", &text(&out), "--no-open"])
+    let prompts = fixture("prompts.jsonl");
+    let mut view = command(&["view", &text(&out), "--no-open", "--prompts", &prompts])
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
+    // Keep this open: phineas prints more than one line, and stops if nobody can read it.
+    let mut output = BufReader::new(view.stdout.take().unwrap());
     let mut line = String::new();
-    BufReader::new(view.stdout.take().unwrap())
-        .read_line(&mut line)
-        .unwrap();
+    output.read_line(&mut line).unwrap();
     let (_, address) = line.trim().split_once(" at http://").unwrap();
-    let address = address.trim_end_matches('/');
+    let (address, secret) = address.trim_end_matches('/').split_once('/').unwrap();
     let mut stream = TcpStream::connect(address).unwrap();
     let request = format!(
-        "GET /data/values/0/last/0 HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n"
+        "GET /{secret}/data/values/0/last/0 HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\n\r\n"
     );
     stream.write_all(request.as_bytes()).unwrap();
     let mut reply = Vec::new();
@@ -226,6 +227,69 @@ fn view_shows_what_scan_wrote() {
     let values = &reply[reply.len() - 4 * usize::try_from(neurons).unwrap()..];
     assert!(reply.starts_with(b"HTTP/1.1 200 OK"));
     assert!(arrays.windows(values.len()).any(|part| part == values));
+}
+
+/// Every account on a computer can list the arguments of running programs.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_secret_address_is_not_an_argument_of_the_browser() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("scan");
+    assert!(scan_tiny(&out, &[]).status.success());
+    // Stands in for the program that opens the browser, and notes what it was given.
+    let bin = dir.path().join("bin");
+    let seen = dir.path().join("seen");
+    std::fs::create_dir(&bin).unwrap();
+    let script = format!(
+        "#!/bin/sh\necho \"$@\" > '{0}.new'\n/bin/mv '{0}.new' '{0}'\n",
+        text(&seen)
+    );
+    std::fs::write(bin.join("xdg-open"), script).unwrap();
+    std::fs::set_permissions(bin.join("xdg-open"), PermissionsExt::from_mode(0o755)).unwrap();
+
+    let mut view = command(&["view", &text(&out)])
+        .env("PATH", &bin)
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Keep this open: phineas prints more than one line, and stops if nobody can read it.
+    let mut output = BufReader::new(view.stdout.take().unwrap());
+    let mut line = String::new();
+    output.read_line(&mut line).unwrap();
+    let (_, url) = line.trim().split_once(" at ").unwrap();
+    for _ in 0..100 {
+        if seen.exists() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let given = std::fs::read_to_string(&seen).unwrap();
+    let file = Path::new(given.trim());
+    let page = std::fs::read_to_string(file).unwrap();
+    let mode = std::fs::metadata(file).unwrap().permissions().mode();
+    view.kill().unwrap();
+    view.wait().unwrap();
+    std::fs::remove_file(file).unwrap();
+
+    let secret = url.trim_end_matches('/').rsplit('/').next().unwrap();
+    assert_eq!(secret.len(), 32);
+    assert!(!given.contains(secret), "{given}");
+    assert!(page.contains(url));
+    assert_eq!(mode & 0o777, 0o600, "only this user can read it");
+}
+
+#[test]
+fn view_refuses_another_prompts_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("scan");
+    assert!(scan_tiny(&out, &[]).status.success());
+    let other = dir.path().join("other.jsonl");
+    std::fs::write(&other, "{\"id\":\"a\",\"text\":\"x\",\"label\":\"l\"}\n").unwrap();
+    let output = phineas(&["view", &text(&out), "--no-open", "--prompts", &text(&other)]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr(&output).contains("is not the prompts file"));
 }
 
 #[test]

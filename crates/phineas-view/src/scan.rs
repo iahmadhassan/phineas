@@ -5,7 +5,7 @@ use std::io::{BufReader, ErrorKind, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use phineas_core::recording::{ARRAYS_FILE, MANIFEST_FILE};
+use phineas_core::recording::{ARRAYS_FILE, MANIFEST_FILE, PromptFile};
 use safetensors::Dtype;
 use safetensors::tensor::Metadata;
 use serde::{Deserialize, Serialize};
@@ -28,6 +28,7 @@ struct Manifest {
     settings: Value,
     arrays: Arrays,
     prompts: Vec<ManifestPrompt>,
+    prompts_sha256: Option<String>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -106,6 +107,9 @@ struct Prompt {
     id: String,
     label: String,
     tokens: usize,
+    /// What the model read. `scan.json` does not hold it, so it is only known after
+    /// [`Scan::add_texts`].
+    text: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -131,6 +135,7 @@ struct FrameData {
 pub struct Scan {
     description: Description,
     data: Vec<FrameData>,
+    prompts_sha256: Option<String>,
 }
 
 impl Scan {
@@ -200,6 +205,7 @@ impl Scan {
                         id: p.id,
                         label: p.label,
                         tokens: p.tokens,
+                        text: None,
                     })
                     .collect(),
                 chosen: chosen::for_model(
@@ -221,7 +227,35 @@ impl Scan {
                 file: Mutex::new(file),
                 starts,
             }],
+            prompts_sha256: manifest.prompts_sha256,
         })
+    }
+
+    /// Add the text of each prompt, from the file that was given to `phineas scan`.
+    ///
+    /// A scan keeps only a checksum of that file. It decides whether this is the same file.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::OtherPrompts`] for any other file, and [`Error::Prompts`] for one
+    /// that cannot be read.
+    pub fn add_texts(&mut self, path: &Path) -> Result<()> {
+        let file = PromptFile::read(path)?;
+        let shown = &mut self.description.prompts;
+        let same = self.prompts_sha256.as_ref() == Some(&file.sha256)
+            && shown
+                .iter()
+                .map(|p| &p.id)
+                .eq(file.prompts.iter().map(|p| &p.id));
+        if !same {
+            return Err(Error::OtherPrompts {
+                path: path.to_path_buf(),
+            });
+        }
+        for (prompt, read) in shown.iter_mut().zip(file.prompts) {
+            prompt.text = Some(read.text);
+        }
+        Ok(())
     }
 
     /// What the page needs to know, as JSON.

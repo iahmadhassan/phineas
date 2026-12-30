@@ -32,6 +32,21 @@ pub enum Error {
         /// What is wrong with it.
         reason: String,
     },
+    /// The prompts file is not the one that the scan was made with.
+    #[error(
+        "`{path}` is not the prompts file that this scan was made with, so its texts could be \
+         the wrong ones"
+    )]
+    OtherPrompts {
+        /// The prompts file that was given.
+        path: PathBuf,
+    },
+    /// The prompts file cannot be used.
+    #[error("{}", safe(&.0.to_string()))]
+    Prompts(#[from] phineas_core::Error),
+    /// The operating system gave no random numbers for the secret address.
+    #[error("cannot make a secret address: {0}")]
+    Secret(getrandom::Error),
     /// A file cannot be read.
     #[error("cannot read `{path}`: {source}")]
     Io {
@@ -58,22 +73,26 @@ impl Error {
         }
     }
 
-    /// The reason may quote the file. Control characters in it are written out, because a
-    /// terminal would obey them.
     pub(crate) fn invalid(path: &Path, reason: impl AsRef<str>) -> Self {
-        let mut safe = String::new();
-        for c in reason.as_ref().chars() {
-            if c.is_control() {
-                safe.extend(c.escape_default());
-            } else {
-                safe.push(c);
-            }
-        }
         Self::Invalid {
             path: path.to_path_buf(),
-            reason: safe,
+            reason: safe(reason.as_ref()),
         }
     }
+}
+
+/// Writes out control characters. A message may quote a file from somebody else, and a
+/// terminal would obey them.
+fn safe(message: &str) -> String {
+    let mut safe = String::new();
+    for c in message.chars() {
+        if c.is_control() {
+            safe.extend(c.escape_default());
+        } else {
+            safe.push(c);
+        }
+    }
+    safe
 }
 
 /// A result with this library's [`enum@Error`].

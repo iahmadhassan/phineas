@@ -54,9 +54,13 @@ const CONTENT_POLICY: &str = "default-src 'none'; script-src 'self'; style-src '
     form-action 'none'; frame-ancestors 'none'";
 
 /// A server for one scan, listening on 127.0.0.1.
+///
+/// Every account on this computer can connect to 127.0.0.1. So all paths start with a
+/// random secret, and only somebody who was given the whole address can read the scan.
 pub struct Server {
     listener: std::net::TcpListener,
     address: SocketAddr,
+    secret: String,
     scan: Arc<Scan>,
 }
 
@@ -65,21 +69,26 @@ impl Server {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::Serve`] if the port cannot be used.
+    /// Returns [`Error::Serve`] if the port cannot be used, and [`Error::Secret`] if there
+    /// are no random numbers for the address.
     pub fn bind(scan: Scan, port: u16) -> Result<Self> {
+        let mut random = [0; 16];
+        getrandom::fill(&mut random).map_err(Error::Secret)?;
         let failed = |source| Error::Serve { port, source };
         let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, port)).map_err(failed)?;
         listener.set_nonblocking(true).map_err(failed)?;
         Ok(Self {
             address: listener.local_addr().map_err(failed)?,
             listener,
+            secret: random.iter().map(|byte| format!("{byte:02x}")).collect(),
             scan: Arc::new(scan),
         })
     }
 
-    /// The address to open in a browser.
+    /// The address to open in a browser. It holds the secret, so do not pass it to another
+    /// program as an argument: other accounts can see those.
     pub fn url(&self) -> String {
-        format!("http://{}/", self.address)
+        format!("http://{}/{}/", self.address, self.secret)
     }
 
     /// Answer requests until the program ends.
@@ -97,6 +106,7 @@ impl Server {
             .map_err(failed)?;
         runtime.block_on(async move {
             let listener = tokio::net::TcpListener::from_std(self.listener).map_err(failed)?;
+            let secret: Arc<str> = self.secret.into();
             loop {
                 let Ok((stream, _)) = listener.accept().await else {
                     // Too many open files, for example. Give it time to pass.
@@ -104,9 +114,10 @@ impl Server {
                     continue;
                 };
                 let scan = Arc::clone(&self.scan);
+                let secret = Arc::clone(&secret);
                 tokio::spawn(async move {
                     let service = service_fn(move |request| {
-                        let response = with_safe_headers(answer(&scan, port, &request));
+                        let response = with_safe_headers(answer(&scan, &secret, port, &request));
                         async move { Ok::<_, Infallible>(response) }
                     });
                     // An error here means that the browser went away.
@@ -119,17 +130,25 @@ impl Server {
     }
 }
 
-fn answer<B>(scan: &Scan, port: u16, request: &Request<B>) -> Response<Full<Bytes>> {
-    if !is_local(request.headers(), port) {
+fn answer<B>(scan: &Scan, secret: &str, port: u16, request: &Request<B>) -> Response<Full<Bytes>> {
+    let path = after_secret(request.uri().path(), secret);
+    let Some(path) = path.filter(|_| is_local(request.headers(), port)) else {
         return text(
             StatusCode::FORBIDDEN,
-            "open the address that phineas printed",
+            "open the whole address that phineas printed",
         );
-    }
+    };
     if request.method() != Method::GET {
         return text(StatusCode::METHOD_NOT_ALLOWED, "only GET is supported");
     }
-    let path = request.uri().path();
+    if path.is_empty() {
+        // The page finds its files next to its own address, which must end in a slash.
+        let mut response = text(StatusCode::PERMANENT_REDIRECT, "");
+        if let Ok(whole) = HeaderValue::from_str(&format!("/{secret}/")) {
+            response.headers_mut().insert(header::LOCATION, whole);
+        }
+        return response;
+    }
     if let Some((_, kind, bytes)) = PAGE.iter().find(|(name, ..)| *name == path) {
         return ok(kind, Bytes::from_static(bytes));
     }
@@ -154,6 +173,19 @@ fn values(scan: &Scan, path: &str) -> Option<Result<Vec<u8>>> {
         return None;
     }
     scan.values(frame.parse().ok()?, measure, prompt.parse().ok()?)
+}
+
+/// What follows `/<secret>` in a path, or `None` if the secret is wrong.
+fn after_secret<'a>(path: &'a str, secret: &str) -> Option<&'a str> {
+    let given = path.strip_prefix('/')?;
+    let end = given.find('/').unwrap_or(given.len());
+    let (given, rest) = given.split_at(end);
+    // Look at every byte, so that the time taken does not tell how many were right.
+    let difference = given
+        .bytes()
+        .zip(secret.bytes())
+        .fold(0, |sum, (a, b)| sum | (a ^ b));
+    (given.len() == secret.len() && difference == 0).then_some(rest)
 }
 
 /// Another website can point its own name at 127.0.0.1 to read what is served here.

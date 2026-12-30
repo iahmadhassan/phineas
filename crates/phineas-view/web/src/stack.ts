@@ -28,8 +28,7 @@ import {
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import type { Grid } from "./grid.ts";
-import { GLASS, TABLE, TABLE_SIZE, isBeyond, tableIndex } from "./scale.ts";
-import type { Scale } from "./scale.ts";
+import { GLASS, MARK_FROM, TABLE, TABLE_SIZE, isBeyond, tableIndex } from "./scale.ts";
 import { MARK_FRAGMENT, MARK_VERTEX, SHEET_FRAGMENT, SHEET_VERTEX } from "./shaders.ts";
 import { buildPyramid, levelsFor, strongestIn } from "./strongest.ts";
 
@@ -40,7 +39,9 @@ export interface Place {
 
 /** Everything about how the neurons look, apart from the camera. */
 export interface Look {
-  scale: Scale;
+  signed: boolean;
+  /** Where the colours of each layer end. All the same, to compare across the model. */
+  limits: Float32Array;
   /** Neurons smaller than this are drawn faint. Zero draws all of them fully. */
   faintBelow: number;
   /** Draw only this layer, or null for all. */
@@ -67,6 +68,11 @@ const MARGIN = { share: 0.027, pixels: 3 };
 /** Farther than any part of a stack of this size, so nothing is cut off. */
 const FAR = 1e5;
 const FLIGHT_MS = 450;
+/** Free pixels around the stack: a line at the top, and room for the layer numbers and the
+    direction of the text under the lowest corner. */
+const ROOM = { side: 28, top: 20, bottom: 78 };
+/** Distance between two sheets, in widths of a sheet: closest, at the start, farthest. */
+export const SPREAD = { least: 0.08, start: 0.3, most: 1.3 };
 /** Arrays kept on the graphics card, so that switching back and forth is instant. */
 const KEPT = 12;
 
@@ -90,7 +96,9 @@ export class Stack {
   readonly #grid: Grid;
   readonly #layers: number;
   /** Distance between two sheets, in cells. */
-  readonly #gap: number;
+  #gap: number;
+  readonly #limits: DataTexture;
+  #hoveredLayer: number | null = null;
   readonly #renderer: WebGLRenderer;
   readonly #scene = new Scene();
   readonly #camera = new OrthographicCamera(-1, 1, 1, -1, -FAR, FAR);
@@ -108,13 +116,17 @@ export class Stack {
   #flight = 0;
   /** What the camera shows as a whole. Null once the person has moved it. */
   #framed: ((fly: boolean) => void) | null = null;
+  /** Whether the whole stack is on the screen, and stays there while a person turns it. */
+  #whole = false;
+  /** Where the camera was before the last movement, while a person holds it. */
+  #before: Pose | null = null;
 
   /** Throws if the browser has no WebGL 2, or cannot hold this many neurons. */
   constructor(canvas: HTMLCanvasElement, grid: Grid, layers: number, look: Look) {
     this.canvas = canvas;
     this.#grid = grid;
     this.#layers = layers;
-    this.#gap = Math.max(1, grid.columns * 0.3);
+    this.#gap = Math.max(1, grid.columns * SPREAD.start);
     this.#look = look;
     this.#values = new Float32Array(layers * grid.neurons);
 
@@ -133,6 +145,7 @@ export class Stack {
     const table = new Uint8Array(TABLE.flatMap((colour) => [...colour, 255]));
     const colours = new DataTexture(table, TABLE_SIZE, 1, RGBAFormat, UnsignedByteType);
     colours.needsUpdate = true;
+    this.#limits = new DataTexture(new Float32Array(layers), layers, 1, RedFormat, FloatType);
     const glass = new Vector3(...GLASS).divideScalar(255);
     this.#renderer.setClearColor(new Color().setRGB(glass.x, glass.y, glass.z, SRGBColorSpace), 1);
     const quad = () => {
@@ -162,10 +175,11 @@ export class Stack {
           values: { value: null },
           colours: { value: colours },
           glass: { value: glass },
-          limit: { value: 1 },
+          limits: { value: this.#limits },
           faintBelow: { value: 0 },
           faint: { value: FAINT },
           selectedLayer: { value: 0 },
+          hoveredLayer: { value: -1 },
         },
       }),
     );
@@ -194,11 +208,20 @@ export class Stack {
     this.controls = new OrbitControls(this.#camera, canvas);
     this.controls.enableDamping = false;
     this.controls.zoomToCursor = true;
-    this.controls.addEventListener("change", () => this.redraw());
+    // Never edge on, where nothing would be left to see, and never from behind or below,
+    // where a sheet is the mirror image of the flat view.
+    [this.controls.minPolarAngle, this.controls.maxPolarAngle] = [0.6, Math.PI / 2];
+    [this.controls.minAzimuthAngle, this.controls.maxAzimuthAngle] = [-Math.PI + 0.3, -0.3];
+    this.controls.addEventListener("change", () => {
+      this.#follow();
+      this.redraw();
+    });
     this.controls.addEventListener("start", () => {
       this.#land();
-      this.#framed = null;
+      this.#before = this.#pose();
+      if (!this.#whole) this.#framed = null;
     });
+    this.controls.addEventListener("end", () => (this.#before = null));
     canvas.addEventListener("webglcontextrestored", () => this.redraw());
     this.#apply();
   }
@@ -243,9 +266,19 @@ export class Stack {
     this.#apply();
   }
 
-  hover(place: Place | null): void {
-    if (this.#hovered?.layer === place?.layer && this.#hovered?.neuron === place?.neuron) return;
+  hover(place: Place | null, layer: number | null = place?.layer ?? null): void {
+    const same = this.#hovered?.layer === place?.layer && this.#hovered?.neuron === place?.neuron;
+    if (same && this.#hoveredLayer === layer) return;
     this.#hovered = place;
+    this.#hoveredLayer = layer;
+    this.#apply();
+  }
+
+  /** Move the sheets apart, in widths of a sheet. Neurons keep their place on a sheet. */
+  spread(widths: number): void {
+    this.#gap = Math.max(1, this.#grid.columns * widths);
+    this.#sheets.material.uniforms["gap"]!.value = this.#gap;
+    this.#framed?.(false);
     this.#apply();
   }
 
@@ -261,25 +294,77 @@ export class Stack {
     this.redraw();
   }
 
-  /** The whole model, seen from the front and a little above. */
+  /** The whole model, seen from the side where the text goes in and a little above. */
   overview(fly = true): void {
-    const pose = { target: new Vector3(), polar: 1.17, azimuth: -0.6, zoom: 1 };
-    const half = new Vector3(
-      ((this.#layers - 1) * this.#gap) / 2,
-      this.#grid.rows / 2,
-      this.#grid.columns / 2,
-    );
-    // The size of the whole stack on the screen at one pixel for each cell.
-    const back = new Vector3().setFromSpherical(new Spherical(1, pose.polar, pose.azimuth));
+    const { polar, azimuth } = this.#bestView();
+    this.#go(this.#wholeFrom(polar, azimuth), fly);
+    this.#framed = (again) => this.overview(again);
+    this.#whole = true;
+  }
+
+  /** The whole stack in the middle of the free space, seen from this direction. */
+  #wholeFrom(polar: number, azimuth: number): Pose {
+    const { zoom, up } = this.#fit(polar, azimuth, this.#gap);
+    this.controls.minZoom = zoom / 4;
+    this.controls.maxZoom = Math.max(80, zoom * 4);
+    // The room at the bottom is larger, so the middle of the stack is above the middle.
+    return { target: up.multiplyScalar(-(ROOM.bottom - ROOM.top) / 2 / zoom), polar, azimuth, zoom };
+  }
+
+  /** While a person only turns the whole stack, keep all of it on the screen. */
+  #follow(): void {
+    if (!this.#whole || !this.#before) return;
+    const { target, polar, azimuth, zoom } = this.#pose();
+    // The controls round the target again each time, so allow for a hundredth of a pixel.
+    if (zoom !== this.#before.zoom || target.distanceTo(this.#before.target) * zoom > 0.01) {
+      // They moved it or zoomed, so from here on they decide what is on the screen.
+      this.#whole = false;
+      this.#framed = null;
+      return;
+    }
+    if (polar === this.#before.polar && azimuth === this.#before.azimuth) return;
+    const pose = this.#wholeFrom(polar, azimuth);
+    this.#before = pose;
+    this.#place(pose);
+    this.#framed = (again) => this.#go(this.#wholeFrom(polar, azimuth), again);
+  }
+
+  /** The largest size at which the whole stack fits, seen from this direction. */
+  #fit(polar: number, azimuth: number, gap: number): { zoom: number; up: Vector3 } {
+    const { columns, rows } = this.#grid;
+    const edge = MARGIN.share * Math.max(columns, rows);
+    const half = new Vector3(((this.#layers - 1) * gap) / 2, rows / 2 + edge, columns / 2 + edge);
+    const back = new Vector3().setFromSpherical(new Spherical(1, polar, azimuth));
     const right = new Vector3(0, 1, 0).cross(back).normalize();
     const up = back.clone().cross(right);
     const reach = (axis: Vector3) =>
       2 * (Math.abs(axis.x) * half.x + Math.abs(axis.y) * half.y + Math.abs(axis.z) * half.z);
-    pose.zoom = Math.min(this.#width / (reach(right) * 1.08), this.#height / (reach(up) * 1.14));
-    this.controls.minZoom = pose.zoom / 4;
-    this.controls.maxZoom = Math.max(80, pose.zoom * 4);
-    this.#go(pose, fly);
-    this.#framed = (again) => this.overview(again);
+    const [width, height] = [this.#width - 2 * ROOM.side, this.#height - ROOM.top - ROOM.bottom];
+    return { zoom: Math.max(0.01, Math.min(width / reach(right), height / reach(up))), up };
+  }
+
+  /**
+   * The direction from which most of each sheet is seen, for this shape of window. A wide
+   * window gets a flat row of sheets, and a square one gets a steeper row of larger sheets.
+   * It does not depend on the spread, so the view does not turn while a person changes that.
+   */
+  #bestView(): { polar: number; azimuth: number } {
+    const { columns, rows } = this.#grid;
+    const gap = Math.max(1, columns * SPREAD.start);
+    let best = { polar: 1.17, azimuth: -0.6 };
+    let most = 0;
+    for (let polar = 1; polar <= 1.3; polar += 0.02) {
+      for (let azimuth = -1; azimuth <= -0.5; azimuth += 0.02) {
+        const facing = Math.sin(polar) * Math.sin(-azimuth);
+        // How far the next sheet is shifted on the screen, as a share of a sheet.
+        const across = (gap * Math.cos(azimuth)) / Math.sin(-azimuth) / columns;
+        const down = (gap * Math.cos(polar)) / facing / rows;
+        const free = 1 - Math.max(0, 1 - across) * Math.max(0, 1 - down);
+        const seen = this.#fit(polar, azimuth, gap).zoom ** 2 * facing * free;
+        if (seen > most) [best, most] = [{ polar, azimuth }, seen];
+      }
+    }
+    return best;
   }
 
   /** One sheet, seen straight on, as the heatmap shows it. */
@@ -287,6 +372,7 @@ export class Stack {
     const zoom = Math.min(this.#width / (this.#grid.columns * 1.15), this.#height / (this.#grid.rows * 1.15));
     this.#go({ target: new Vector3(this.#x(layer), 0, 0), polar: Math.PI / 2, azimuth: -Math.PI / 2, zoom }, fly);
     this.#framed = (again) => this.faceLayer(layer, again);
+    this.#whole = false;
   }
 
   /** Close to one neuron, seen straight on. */
@@ -294,6 +380,7 @@ export class Stack {
     const zoom = Math.max(26, this.#camera.zoom);
     this.#go({ target: this.#centre(place), polar: Math.PI / 2, azimuth: -Math.PI / 2, zoom }, fly);
     this.#framed = null;
+    this.#whole = false;
   }
 
   /** The room around the neurons of a sheet, in cells. */
@@ -312,13 +399,72 @@ export class Stack {
     return this.project(place.layer, (place.neuron % columns) + 0.5, Math.floor(place.neuron / columns) + 0.5);
   }
 
+  /** Whether values beyond the range have a light mark at this size. */
+  get hasMarks(): boolean {
+    const perPixel = this.#cellsPerPixel();
+    if (!perPixel) return false;
+    const smallest = this.#renderer.getPixelRatio() / Math.max(perPixel.columns, perPixel.rows);
+    return smallest >= MARK_FROM;
+  }
+
+  /** Whether something with these edges, in CSS pixels, would cover part of a sheet. */
+  covers(box: { left: number; top: number; right: number; bottom: number }): boolean {
+    const { columns, rows } = this.#grid;
+    const only = this.#look.only;
+    const boxCorners = [[box.left, box.top], [box.right, box.top], [box.right, box.bottom], [box.left, box.bottom]];
+    for (let layer = 0; layer < this.#layers; layer++) {
+      if (only !== null && layer !== only) continue;
+      const [a, b, c] = [this.project(layer, 0, 0), this.project(layer, columns, 0), this.project(layer, columns, rows)];
+      const d = { x: a.x + c.x - b.x, y: a.y + c.y - b.y };
+      const sheet = [a, b, c, d].map(({ x, y }) => [x, y]);
+      // Two convex shapes are apart if a line along a side of one of them separates them.
+      const lines = [[1, 0], [0, 1], [a.y - b.y, b.x - a.x], [b.y - c.y, c.x - b.x]];
+      const apart = lines.some(([nx, ny]) => {
+        const along = (points: number[][]) => points.map(([x, y]) => x! * nx! + y! * ny!);
+        const [one, two] = [along(sheet), along(boxCorners)];
+        return Math.max(...one) <= Math.min(...two) || Math.max(...two) <= Math.min(...one);
+      });
+      if (!apart) return true;
+    }
+    return false;
+  }
+
+  /** The sheet at a point, also where it has no neuron: the one closest to the person. */
+  sheetAt(x: number, y: number): number | null {
+    const { columns, rows } = this.#grid;
+    const only = this.#look.only;
+    const front = this.#camera.getWorldDirection(new Vector3()).x > 0;
+    for (let i = 0; i < this.#layers; i++) {
+      const layer = front ? i : this.#layers - 1 - i;
+      if (only !== null && layer !== only) continue;
+      const at = this.#cellAt(layer, x, y);
+      if (!at) return null;
+      const { x: wide, y: high } = this.margin;
+      if (at.column >= -wide && at.column <= columns + wide && at.row >= -high && at.row <= rows + high) return layer;
+    }
+    return null;
+  }
+
+  /** The place on a sheet that is behind a point, or null if the sheet is seen edge on. */
+  #cellAt(layer: number, x: number, y: number): { column: number; row: number } | null {
+    const forward = this.#camera.getWorldDirection(new Vector3());
+    if (Math.abs(forward.x) < 1e-3) return null;
+    const start = new Vector3((x / this.#width) * 2 - 1, 1 - (y / this.#height) * 2, 0);
+    start.unproject(this.#camera);
+    const along = (this.#x(layer) - start.x) / forward.x;
+    return {
+      column: start.z + along * forward.z + this.#grid.columns / 2,
+      row: this.#grid.rows / 2 - (start.y + along * forward.y),
+    };
+  }
+
   /**
    * The neuron that a person sees at a point: the strongest one on any sheet. Marked
    * neurons are drawn on top, so they come first.
    */
   pick(x: number, y: number): Place | null {
-    const { columns, rows, neurons } = this.#grid;
-    const only = this.#look.only;
+    const { neurons } = this.#grid;
+    const { only, limits } = this.#look;
     let nearest: Place | null = null;
     let distance = 7;
     for (const place of this.#chosen) {
@@ -329,11 +475,8 @@ export class Stack {
     }
     if (nearest) return nearest;
 
-    const forward = this.#camera.getWorldDirection(new Vector3());
     const perPixel = this.#cellsPerPixel();
-    if (Math.abs(forward.x) < 1e-3 || !perPixel) return null; // The sheets are seen edge on.
-    const start = new Vector3((x / this.#width) * 2 - 1, 1 - (y / this.#height) * 2, 0);
-    start.unproject(this.#camera);
+    if (!perPixel) return null; // The sheets are seen edge on.
     // Where neurons are smaller than a pixel, take the strongest within two pixels.
     const reach = (cells: number) => (cells > 0.5 ? 2 * cells : 0);
 
@@ -341,9 +484,9 @@ export class Stack {
     let most = -1;
     for (let layer = 0; layer < this.#layers; layer++) {
       if (only !== null && layer !== only) continue;
-      const along = (this.#x(layer) - start.x) / forward.x;
-      const column = start.z + along * forward.z + columns / 2;
-      const row = rows / 2 - (start.y + along * forward.y);
+      const at = this.#cellAt(layer, x, y);
+      if (!at) return null;
+      const { column, row } = at;
       const neuron = strongestIn(this.#values, this.#grid, layer, {
         left: Math.floor(column - reach(perPixel.columns)),
         right: Math.floor(column + reach(perPixel.columns)),
@@ -351,7 +494,7 @@ export class Stack {
         bottom: Math.floor(row + reach(perPixel.rows)),
       });
       if (neuron === null) continue;
-      const size = Math.abs(this.#values[layer * neurons + neuron]!);
+      const size = Math.abs(this.#values[layer * neurons + neuron]!) / limits[layer]!;
       if (size > most) [best, most] = [{ layer, neuron }, size];
     }
     return best;
@@ -388,9 +531,11 @@ export class Stack {
   }
 
   #apply(): void {
-    const { scale, faintBelow, only, selectedLayer } = this.#look;
+    const { limits, faintBelow, only, selectedLayer } = this.#look;
     const uniforms = this.#sheets.material.uniforms;
-    uniforms["limit"]!.value = scale.limit;
+    (this.#limits.image.data as Float32Array).set(limits);
+    this.#limits.needsUpdate = true;
+    uniforms["hoveredLayer"]!.value = this.#hoveredLayer ?? -1;
     uniforms["faintBelow"]!.value = faintBelow;
     uniforms["only"]!.value = only ?? -1;
     uniforms["selectedLayer"]!.value = selectedLayer;
@@ -427,7 +572,8 @@ export class Stack {
 
   /** Red, green and blue from 0 to 1, then 1 above the range, -1 below it, or 0. */
   #ownColour({ layer, neuron }: Place): number[] {
-    const { scale, faintBelow } = this.#look;
+    const { signed, limits, faintBelow } = this.#look;
+    const scale = { signed, limit: limits[layer]! };
     const saved = this.#values[layer * this.#grid.neurons + neuron]!;
     const value = Number.isFinite(saved) ? saved : 0; // As in the pyramid.
     const share = Math.abs(value) < faintBelow ? FAINT : 1;
@@ -458,11 +604,15 @@ export class Stack {
     };
   }
 
-  #set({ target, polar, azimuth, zoom }: Pose): void {
+  #place({ target, polar, azimuth, zoom }: Pose): void {
     this.controls.target.copy(target);
     this.#camera.position.setFromSpherical(new Spherical(1000, polar, azimuth)).add(target);
     this.#camera.zoom = zoom;
     this.#camera.updateProjectionMatrix();
+  }
+
+  #set(pose: Pose): void {
+    this.#place(pose);
     this.controls.update();
     this.redraw();
   }

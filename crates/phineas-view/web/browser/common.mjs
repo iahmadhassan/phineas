@@ -7,15 +7,19 @@ import { chromium } from "playwright-core";
 
 export const MEASURES = ["mean_abs", "mean", "first", "last"];
 
+const running = new Set();
+process.on("exit", () => running.forEach((server) => server.kill())); // Also when a check fails.
+
 /** Start `phineas view`, and give back the address that it prints. */
-export async function serve(program, folder) {
-  const server = spawn(program, ["view", folder, "--no-open"], { stdio: ["ignore", "pipe", "inherit"] });
-  process.on("exit", () => server.kill()); // Also when a check fails.
+export async function serve(program, folder, ...options) {
+  const server = spawn(program, ["view", folder, "--no-open", ...options], { stdio: ["ignore", "pipe", "inherit"] });
+  running.add(server);
+  server.on("exit", () => running.delete(server));
   const url = await new Promise((resolve, reject) => {
     let text = "";
     server.stdout.on("data", (chunk) => {
       text += chunk;
-      const match = /http:\/\/127\.0\.0\.1:\d+\//.exec(text);
+      const match = /http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]{32}\//.exec(text);
       if (match) resolve(match[0]);
     });
     server.on("exit", (code) => reject(new Error(`phineas stopped with code ${code}`)));
@@ -23,14 +27,15 @@ export async function serve(program, folder) {
   return { url, stop: () => new Promise((done) => server.on("exit", done) && server.kill()) };
 }
 
-/** A browser page. Any error in it, and any request to another computer, is collected. */
-export async function open(url, { args = [], headless = true, width = 1600, height = 950, scale = 1 } = {}) {
+/** A browser page, without the guide of the first visit unless asked for. Any error in it, and any request to another computer, is collected. */
+export async function open(url, { args = [], headless = true, width = 1600, height = 950, scale = 1, guide = false } = {}) {
   const browser = await chromium.launch({
     channel: "chrome",
     headless,
     args: ["--enable-gpu", "--ignore-gpu-blocklist", ...args],
   });
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+  if (!guide) await page.context().addCookies([{ name: "phineas_guide", value: "seen", domain: "127.0.0.1", path: "/" }]);
   const problems = [];
   page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
   page.on("pageerror", (e) => problems.push(e.message));
@@ -64,7 +69,7 @@ export function readScan(folder) {
 }
 
 /** Write a scan with made-up values, in the format of `phineas scan`. */
-export function writeScan(folder, { layers, neurons, prompts, value }) {
+export function writeScan(folder, { layers, neurons, prompts, value, texts }) {
   mkdirSync(folder, { recursive: true });
   const each = prompts * layers * neurons;
   const arrays = MEASURES.map((measure) => {
@@ -92,6 +97,11 @@ export function writeScan(folder, { layers, neurons, prompts, value }) {
     arrays: { file: "activations.safetensors", sha256: createHash("sha256").update(file).digest("hex") },
     prompts: Array.from({ length: prompts }, (_, i) => ({ id: `p${i}`, label: "Made up", tokens: 9, mean_row: i })),
   };
+  if (texts) {
+    const lines = texts.map((text, i) => JSON.stringify({ id: `p${i}`, label: "Made up", text })).join("\n");
+    writeFileSync(`${folder}/prompts.jsonl`, lines);
+    scan.prompts_sha256 = createHash("sha256").update(lines).digest("hex");
+  }
   writeFileSync(`${folder}/scan.json`, JSON.stringify(scan));
 }
 

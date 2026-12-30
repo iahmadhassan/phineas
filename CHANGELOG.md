@@ -33,8 +33,11 @@ Nothing has been released yet.
   neurons took sums to 21.7%, the frozen random controls were weak where the answer is
   written, and it covers one model and two-digit numbers only.
 - `phineas view`, which opens a scan in the browser: every neuron in 3D, a flat map of one
-  layer, exact values, and the chosen 117 with their held-out result and its limits. It is
-  a first version.
+  layer, how a neuron compares with all others, exact values, and the chosen 117 with their
+  held-out result and its limits. Colours compare across the model or within each layer. A
+  short guide explains the page on the first visit. `--prompts` shows what the model read.
+  The address holds a secret, so other accounts on the computer cannot open it. It is an
+  early version.
 - Stub commands `map` and `ablate`. Each one exits with a "not implemented yet"
   error.
 - Developer scripts in `tools/reference/` that save reference outputs from the

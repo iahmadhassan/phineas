@@ -1,6 +1,6 @@
 /** GLSL for the 3D view. The colours are written as they are, without tone mapping. */
 
-import { TABLE_SIZE } from "./scale.ts";
+import { MARK_FROM, TABLE_SIZE } from "./scale.ts";
 
 export const SHEET_VERTEX = /* glsl */ `
 precision highp float;
@@ -11,12 +11,16 @@ uniform int only;
 uniform float gap;
 uniform vec2 grid;
 uniform vec2 margin;
+uniform sampler2D limits;
 in vec2 corner;
 out vec2 cell;
 flat out int layer;
+/** Where the colours of this sheet end. */
+flat out float limit;
 
 void main() {
   layer = only >= 0 ? only : gl_InstanceID;
+  limit = texelFetch(limits, ivec2(layer, 0), 0).r;
   cell = mix(-margin, grid + margin, corner);
   vec3 place = vec3(
     (float(layer) - 0.5 * float(layers - 1)) * gap,
@@ -47,16 +51,18 @@ uniform int levelCount;
 uniform vec2 grid;
 uniform vec2 margin;
 uniform vec3 glass;
-uniform float limit;
 uniform float faintBelow;
 uniform float faint;
 uniform int selectedLayer;
+uniform int hoveredLayer;
 in vec2 cell;
 flat in int layer;
+flat in float limit;
 out vec4 picture;
 
 const int STEPS = ${(TABLE_SIZE - 3) / 2};
 const vec3 LINE = vec3(0.62, 0.68, 0.68);
+const vec3 POINTED = vec3(0.34, 0.39, 0.42);
 const vec3 INK = vec3(0.09, 0.13, 0.16);
 
 ${BEYOND_MARK}
@@ -79,6 +85,7 @@ void main() {
   if (edge > 0.0) {
     // Weak neurons of other sheets go behind the edges, strong ones in front.
     if (layer == selectedLayer) paint(mix(glass, INK, edge), 0.95 * edge);
+    else if (layer == hoveredLayer) paint(mix(glass, POINTED, edge), 0.6 * edge);
     else paint(mix(glass, LINE, edge), 0.35 * edge);
     return;
   }
@@ -116,7 +123,7 @@ void main() {
     vec2 inside = fract(cell);
     vec2 toSide = min(inside, 1.0 - inside) * perCell;
     covered = clamp(min(toSide.x, toSide.y) + 0.5, 0.0, 1.0);
-    if (beyond) colour = mix(colour, vec3(0.97), beyondMark((inside - 0.5) * perCell, value, smallest));
+    if (beyond && smallest >= ${MARK_FROM.toFixed(1)}) colour = mix(colour, vec3(0.97), beyondMark((inside - 0.5) * perCell, value, smallest));
   }
   float shown = abs(value) < faintBelow ? covered * faint : covered;
   paint(mix(glass, colour, shown), abs(value) / limit * covered);
@@ -169,7 +176,7 @@ void main() {
     float inside = clamp(max(3.0, 0.3 * cell) + 0.5 - length(offset), 0.0, 1.0);
     if (inside > 0.0) {
       vec3 colour = own.rgb;
-      if (own.a != 0.0 && cell > 5.0) colour = mix(colour, vec3(0.97), beyondMark(offset, own.a, cell));
+      if (own.a != 0.0 && cell >= ${MARK_FROM.toFixed(1)}) colour = mix(colour, vec3(0.97), beyondMark(offset, own.a, cell));
       picture = vec4(colour, 1.0) * inside;
       return;
     }

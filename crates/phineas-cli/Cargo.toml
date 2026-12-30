@@ -19,10 +19,10 @@ num_cpus.workspace = true
 open.workspace = true
 phineas-core.workspace = true
 phineas-view.workspace = true
+tempfile.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
-tempfile.workspace = true
 
 [features]
 # NVIDIA GPUs. See docs/GPU.md.

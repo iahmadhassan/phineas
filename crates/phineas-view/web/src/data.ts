@@ -5,7 +5,8 @@ export interface Description {
   layers: number;
   neurons_per_layer: number;
   measures: { name: MeasureName; signed: boolean; needs_two_tokens: boolean }[];
-  prompts: { id: string; label: string; tokens: number }[];
+  /** The text is null if phineas was started without the prompts file. */
+  prompts: { id: string; label: string; tokens: number; text: string | null }[];
   /** Recordings of the same neurons on the same prompts. One today. */
   frames: Frame[];
   chosen: Chosen | null;
@@ -57,7 +58,7 @@ async function get(path: string): Promise<Response> {
 }
 
 export async function loadDescription(): Promise<Description> {
-  return (await get("/data/scan.json")).json() as Promise<Description>;
+  return (await get("data/scan.json")).json() as Promise<Description>;
 }
 
 /** Fetches arrays, and keeps the latest ones. */
@@ -88,7 +89,7 @@ export class Values {
   }
 
   async #fetch(key: string): Promise<Float32Array> {
-    const bytes = await (await get(`/data/values/${key}`)).arrayBuffer();
+    const bytes = await (await get(`data/values/${key}`)).arrayBuffer();
     if (bytes.byteLength !== 4 * this.#expected) throw new Error("phineas sent an incomplete array.");
     // The file is little-endian, and so is every computer that runs a browser today.
     return new Float32Array(bytes);
